@@ -1,4 +1,10 @@
 {
+  "type": "module",
+  "scripts": {
+    "start": "npx serve .",
+    "test": "node --test",
+    "test:browser": "node --test test/browser.test.js"
+  },
   "dependencies": {
     "playwright": "^1.60.0"
   }

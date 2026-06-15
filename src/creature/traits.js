@@ -49,7 +49,14 @@ export const PART_CODEBOOK = [
  */
 export function decodeTraits(genome) {
   const p = Array.from({ length: 15 }, (_, i) => genome.decode(i));
+  return decodeTraitFrequencies(p);
+}
 
+/**
+ * Decode precomputed per-part allele frequencies into drawing traits.
+ * This is the shared genotype-to-phenotype boundary for haploid and diploid genomes.
+ */
+export function decodeTraitFrequencies(p) {
   return {
     body: {
       width:          70 + p[0].gn * 90,          // 70–160 px (reference scale)

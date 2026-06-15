@@ -881,3 +881,314 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   border-top: 1px solid var(--border);
   flex-shrink: 0;
 }
+
+/* Population-genetics application */
+.header-subtitle {
+  display: block;
+  color: var(--text-dim);
+  font-size: 10px;
+  margin-top: -2px;
+}
+
+#population-app {
+  display: grid;
+  grid-template-columns: 260px minmax(480px, 1fr) 360px;
+  flex: 1;
+  min-height: 0;
+}
+
+#population-workspace {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+#individual-panel {
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 12px;
+}
+
+#individual-empty {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--text-dim);
+  text-align: center;
+}
+
+#individual-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#individual-canvas {
+  width: 100%;
+  background: #090c14;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+#individual-detail h2 {
+  color: var(--text-bright);
+  font-size: 15px;
+}
+
+#individual-detail h3,
+.chart-card h3 {
+  color: var(--text-dim);
+  font-size: 10px;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.text-control {
+  width: 105px;
+  min-width: 0;
+  background: var(--bg-panel2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 3px 5px;
+  font-size: 11px;
+}
+
+.science-note {
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.founder-control {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 7px;
+}
+
+.founder-control .target-input {
+  resize: none;
+}
+
+.assumptions p {
+  color: var(--text-dim);
+  font-size: 11px;
+  padding: 2px 0 2px 12px;
+  position: relative;
+}
+
+.assumptions p::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  position: absolute;
+  left: 1px;
+  top: 9px;
+}
+
+#generation-summary {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(100px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.summary-stat {
+  background: var(--bg-panel);
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.summary-stat span {
+  color: var(--text-dim);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.summary-stat strong {
+  color: var(--text-bright);
+  font-size: 16px;
+}
+
+#workspace-tabs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 10px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+}
+
+#generation-picker-wrap {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-dim);
+  font-size: 10px;
+}
+
+#generation-picker {
+  width: 150px;
+  accent-color: var(--accent);
+}
+
+.workspace-view {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.workspace-view.active {
+  display: block;
+}
+
+#population-grid {
+  padding: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+}
+
+.population-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  cursor: pointer;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 10px;
+}
+
+.population-card:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.population-card canvas {
+  width: 120px;
+  height: 146px;
+  background: #090c14;
+  border-radius: var(--radius-sm);
+}
+
+#pedigree-list {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pedigree-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 90px;
+  gap: 10px;
+  text-align: left;
+  padding: 9px 12px;
+  color: var(--text);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.pedigree-row:hover {
+  border-color: var(--accent);
+}
+
+#charts-view {
+  padding: 12px;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+#charts-view.active {
+  display: grid;
+}
+
+.chart-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+  min-height: 190px;
+}
+
+.chart-card canvas {
+  width: 100%;
+  height: 155px;
+}
+
+#fixation-events {
+  max-height: 155px;
+  overflow-y: auto;
+}
+
+.event-row {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.event-row strong {
+  color: var(--accent);
+  margin-right: 5px;
+}
+
+#diploid-genome {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.diploid-part {
+  display: grid;
+  grid-template-columns: 94px 1fr 1fr;
+  gap: 3px 6px;
+  padding: 5px 6px;
+  background: var(--bg-panel2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: monospace;
+  font-size: 10px;
+}
+
+.diploid-name {
+  grid-row: 1 / 3;
+  color: var(--text-dim);
+  align-self: center;
+}
+
+.haplotype {
+  letter-spacing: 2px;
+}
+
+.expression {
+  grid-column: 2 / 4;
+  color: var(--text-dim);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 9px;
+}
+
+@media (max-width: 1100px) {
+  #population-app {
+    grid-template-columns: 230px minmax(420px, 1fr);
+  }
+  #individual-panel {
+    display: none;
+  }
+}

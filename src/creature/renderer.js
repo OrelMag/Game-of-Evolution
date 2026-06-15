@@ -13,6 +13,10 @@ export class CreatureRenderer {
   /** Draw a genome onto the given canvas element. */
   render(genome, canvas, time = null) {
     const traits = decodeTraits(genome);
+    this.renderPhenotype(traits, canvas, time);
+  }
+
+  renderPhenotype(traits, canvas, time = null) {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const layout = computeLayout(traits, canvas.width, canvas.height);
@@ -26,6 +30,10 @@ export class CreatureRenderer {
    */
   thumbnail(genome, size = 60) {
     const traits = decodeTraits(genome);
+    return this.thumbnailPhenotype(traits, size);
+  }
+
+  thumbnailPhenotype(traits, size = 60) {
     const h = Math.round(size * REF_H / REF_W);
     const canvas = document.createElement('canvas');
     canvas.width = size;
