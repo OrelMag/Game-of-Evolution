@@ -4,6 +4,7 @@ const ENVIRONMENTS = {
   deepSea: { label: 'Deep sea', bodyArea: 0.45, tail: 0.65, eyes: 0.75, markings: 0.9 },
   desert: { label: 'Hot desert', bodyArea: 0.3, tail: 0.25, eyes: 0.35, markings: 0.15 },
   forest: { label: 'Dense forest', bodyArea: 0.45, tail: 0.55, eyes: 0.6, markings: 0.5 },
+  volcanic: { label: 'Volcanic vents', bodyArea: 0.7, tail: 0.45, eyes: 0.25, markings: 0.7 },
 };
 
 export { ENVIRONMENTS as PHENOTYPE_ENVIRONMENTS };
@@ -17,9 +18,11 @@ export function ecologicalTraits(phenotype) {
   };
 }
 
-export function environmentFitness(phenotype, environmentKey = 'neutral') {
-  if (environmentKey === 'neutral') return 1;
-  const target = ENVIRONMENTS[environmentKey] ?? ENVIRONMENTS.neutral;
+export function environmentFitness(phenotype, environment = 'neutral') {
+  if (environment === 'neutral') return 1;
+  const target = typeof environment === 'string'
+    ? (ENVIRONMENTS[environment] ?? ENVIRONMENTS.neutral)
+    : environment;
   const traits = ecologicalTraits(phenotype);
   const distance = Object.keys(traits).reduce(
     (sum, key) => sum + (traits[key] - target[key]) ** 2,

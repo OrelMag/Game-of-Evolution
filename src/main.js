@@ -3,6 +3,7 @@ import { Genome } from './genome/genome.js';
 import { PART_CODEBOOK, PART_NAMES } from './creature/traits.js';
 import { PopulationSimulation } from './simulation/populationSimulation.js';
 import { AncestryView } from './ui/ancestryView.js';
+import { HabitatBackground } from './ui/habitatBackground.js';
 
 const renderer = new CreatureRenderer();
 let founderGenome = _founderFromHash() ?? Genome.random();
@@ -10,10 +11,14 @@ let simulation = null;
 let snapshots = [];
 let currentSnapshot = null;
 let selectedIndividual = null;
+let playbackGenerator = null;
+let playbackState = 'idle';
+let playbackTimer = null;
 
 const elements = {
   run: document.getElementById('btn-run'),
   step: document.getElementById('btn-step'),
+  pause: document.getElementById('btn-pause'),
   randomize: document.getElementById('btn-randomize'),
   status: document.getElementById('run-status'),
   picker: document.getElementById('generation-picker'),
@@ -23,6 +28,10 @@ const elements = {
   canvas: document.getElementById('individual-canvas'),
 };
 
+const habitatBackground = new HabitatBackground(document.getElementById('population-workspace'));
+habitatBackground.setEnvironment('deepSea');
+habitatBackground.setActive(true);
+
 const ancestryView = new AncestryView({
   onSelect: individual => _showIndividual(individual),
 });
@@ -30,7 +39,7 @@ const ancestryView = new AncestryView({
 _bindControls();
 _bindTabs();
 document.getElementById('ctrl-founder').value = founderGenome.sequence;
-_runSimulation(false);
+_startPlayback(false);
 
 function _config() {
   return {
@@ -43,37 +52,95 @@ function _config() {
     seed: _value('ctrl-seed') || 'evolution',
     selectionStrength: _number('ctrl-selection') / 100,
     environment: _value('ctrl-environment'),
+    environmentSchedule: {
+      source: _value('ctrl-environment'),
+      target: _value('ctrl-env-target'),
+      mode: _value('ctrl-env-mode'),
+      timescale: _number('ctrl-env-timescale'),
+    },
     competitionEnabled: document.getElementById('ctrl-competition').checked,
     translocationRate: _number('ctrl-translocation') / 100,
     founderGenome,
   };
 }
 
-function _runSimulation(animate = true) {
+function _startPlayback(autoPlay = true) {
+  clearTimeout(playbackTimer);
   elements.run.disabled = true;
-  elements.status.textContent = 'Simulating...';
+  elements.pause.disabled = false;
+  elements.pause.textContent = 'Pause';
+  elements.status.textContent = autoPlay ? 'Running...' : 'Ready';
   simulation = new PopulationSimulation(_config());
-  snapshots = simulation.run();
+  playbackGenerator = simulation.runGenerator();
+  snapshots = [];
   selectedIndividual = null;
-  ancestryView.setSnapshots(snapshots);
   ancestryView.clear();
+  playbackState = autoPlay ? 'playing' : 'paused';
+  _advancePlayback();
+  if (!autoPlay) {
+    elements.run.disabled = false;
+    elements.pause.disabled = true;
+  }
+}
+
+function _advancePlayback() {
+  if (!playbackGenerator || playbackState === 'done') return;
+  const result = playbackGenerator.next();
+  if (result.done) {
+    _finishPlayback();
+    return;
+  }
+  snapshots.push(result.value);
+  ancestryView.setSnapshots(snapshots);
   elements.picker.max = snapshots.length - 1;
-  elements.picker.value = animate ? snapshots.length - 1 : 0;
-  _showSnapshot(Number(elements.picker.value));
-  elements.status.textContent = `${snapshots.length - 1} generations, ${_config().populationSize} individuals`;
+  elements.picker.value = snapshots.length - 1;
+  _showSnapshot(snapshots.length - 1);
+
+  if (playbackState === 'playing') {
+    const delay = _number('ctrl-speed');
+    if (delay === 0) {
+      while (playbackState === 'playing') {
+        const next = playbackGenerator.next();
+        if (next.done) {
+          _finishPlayback();
+          break;
+        }
+        snapshots.push(next.value);
+      }
+      ancestryView.setSnapshots(snapshots);
+      elements.picker.max = snapshots.length - 1;
+      elements.picker.value = snapshots.length - 1;
+      _showSnapshot(snapshots.length - 1);
+    } else {
+      playbackTimer = setTimeout(_advancePlayback, delay);
+    }
+  }
+}
+
+function _finishPlayback() {
+  playbackState = 'done';
   elements.run.disabled = false;
+  elements.pause.disabled = true;
+  elements.status.textContent = `Complete: ${snapshots.length - 1} generations`;
 }
 
 function _stepSimulation() {
-  const nextGeneration = Math.min(Number(elements.picker.value) + 1, snapshots.length - 1);
-  elements.picker.value = nextGeneration;
-  _showSnapshot(nextGeneration);
+  if (!playbackGenerator || playbackState === 'done' || playbackState === 'idle') {
+    _startPlayback(false);
+    return;
+  }
+  clearTimeout(playbackTimer);
+  playbackState = 'paused';
+  elements.pause.textContent = 'Resume';
+  _advancePlayback();
 }
 
 function _showSnapshot(index) {
   currentSnapshot = snapshots[index];
   if (!currentSnapshot) return;
   const stats = currentSnapshot.stats;
+  const env = currentSnapshot.environmentState;
+  habitatBackground.setTransition(env.source, env.target, env.blend);
   document.getElementById('summary-generation').textContent = stats.generation;
   document.getElementById('summary-fitness').textContent = stats.meanFitness.toFixed(3);
   document.getElementById('summary-heterozygosity').textContent = stats.observedHeterozygosity.toFixed(3);
@@ -82,6 +149,22 @@ function _showSnapshot(index) {
   _renderPopulation();
   _drawCharts();
   _renderFixationEvents();
+  _renderNarration();
+}
+
+function _renderNarration() {
+  const current = currentSnapshot;
+  const previous = snapshots[current.generation - 1];
+  const fitnessDelta = previous ? current.stats.meanFitness - previous.stats.meanFitness : 0;
+  const events = current.stats.fixationEvents.length;
+  const environment = current.environmentState.blend > 0
+    ? `${current.environmentState.source} to ${current.environmentState.target} (${Math.round(current.environmentState.blend * 100)}%)`
+    : current.environmentState.source;
+  document.getElementById('generation-narration').innerHTML =
+    `<strong>Generation ${current.generation}</strong> | ${current.stats.populationSize} births | ` +
+    `mean fitness ${fitnessDelta >= 0 ? '+' : ''}${fitnessDelta.toFixed(3)} | ` +
+    `heterozygosity ${current.stats.observedHeterozygosity.toFixed(3)} | ` +
+    `${events} fixation/loss events | environment: <em>${environment}</em>`;
 }
 
 function _renderPopulation() {
@@ -223,18 +306,31 @@ function _bindControls() {
       document.getElementById(displayId).textContent = format(input.value);
     });
   }
-  elements.run.addEventListener('click', () => _runSimulation(true));
+  elements.run.addEventListener('click', () => _startPlayback(true));
   elements.step.addEventListener('click', _stepSimulation);
+  elements.pause.addEventListener('click', () => {
+    if (playbackState === 'playing') {
+      clearTimeout(playbackTimer);
+      playbackState = 'paused';
+      elements.pause.textContent = 'Resume';
+      elements.status.textContent = `Paused at generation ${currentSnapshot?.generation ?? 0}`;
+    } else if (playbackState === 'paused') {
+      playbackState = 'playing';
+      elements.pause.textContent = 'Pause';
+      elements.status.textContent = 'Running...';
+      _advancePlayback();
+    }
+  });
   elements.randomize.addEventListener('click', () => {
     founderGenome = Genome.random();
     document.getElementById('ctrl-founder').value = founderGenome.sequence;
-    _runSimulation(false);
+    _startPlayback(false);
   });
   document.getElementById('btn-apply-founder').addEventListener('click', () => {
     founderGenome = Genome.fromString(document.getElementById('ctrl-founder').value);
     document.getElementById('ctrl-founder').value = founderGenome.sequence;
     window.location.hash = `g=${founderGenome.sequence}`;
-    _runSimulation(false);
+    _startPlayback(false);
   });
   elements.picker.addEventListener('input', () => _showSnapshot(Number(elements.picker.value)));
   window.addEventListener('resize', () => currentSnapshot && _drawCharts());

@@ -16,6 +16,7 @@
       <div class="header-right">
         <span id="run-status" class="hint">Ready</span>
         <button id="btn-step" class="btn btn-ghost">Step</button>
+        <button id="btn-pause" class="btn btn-secondary" disabled>Pause</button>
         <button id="btn-randomize" class="btn btn-secondary">Random founder</button>
         <button id="btn-run" class="btn btn-primary">Run simulation</button>
       </div>
@@ -45,6 +46,15 @@
           <label class="control-row">
             <span class="label-text">Random seed</span>
             <input id="ctrl-seed" class="text-control" value="evolution" />
+          </label>
+          <label class="control-row">
+            <span class="label-text">Playback speed</span>
+            <select id="ctrl-speed" class="speed-select">
+              <option value="1000">Slow</option>
+              <option value="450" selected>Normal</option>
+              <option value="120">Fast</option>
+              <option value="0">Instant</option>
+            </select>
           </label>
           <label class="founder-control">
             <span class="label-text">Founder genome</span>
@@ -92,7 +102,32 @@
               <option value="deepSea">Deep sea</option>
               <option value="desert">Hot desert</option>
               <option value="forest">Dense forest</option>
+              <option value="volcanic">Volcanic vents</option>
             </select>
+          </label>
+          <label class="control-row">
+            <span class="label-text">Change over time</span>
+            <select id="ctrl-env-mode" class="speed-select">
+              <option value="static">Static</option>
+              <option value="drift">Gradual drift</option>
+              <option value="oscillate">Seasonal oscillation</option>
+              <option value="catastrophe">Catastrophe cycle</option>
+            </select>
+          </label>
+          <label class="control-row">
+            <span class="label-text">Target habitat</span>
+            <select id="ctrl-env-target" class="speed-select">
+              <option value="arctic">Arctic tundra</option>
+              <option value="deepSea" selected>Deep sea</option>
+              <option value="desert">Hot desert</option>
+              <option value="forest">Dense forest</option>
+              <option value="volcanic">Volcanic vents</option>
+            </select>
+          </label>
+          <label class="control-row">
+            <span class="label-text">Timescale</span>
+            <input id="ctrl-env-timescale" type="range" min="2" max="40" value="15" />
+            <span id="val-env-timescale" class="value-display">15</span>
           </label>
           <label class="control-row">
             <span class="label-text">Selection strength</span>
@@ -116,6 +151,7 @@
       </aside>
 
       <section id="population-workspace">
+        <div id="generation-narration" class="generation-narration"></div>
         <div id="generation-summary">
           <div class="summary-stat"><span>Generation</span><strong id="summary-generation">0</strong></div>
           <div class="summary-stat"><span>Mean fitness</span><strong id="summary-fitness">1.000</strong></div>

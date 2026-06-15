@@ -2,6 +2,7 @@ import { decodeDiploidPhenotype } from '../creature/phenotype.js';
 import { DiploidGenome } from '../genome/diploidGenome.js';
 import { Genome } from '../genome/genome.js';
 import { SeededRandom } from '../genome/random.js';
+import { EnvironmentSchedule } from '../selection/environmentSchedule.js';
 import {
   competitionFitness,
   environmentFitness,
@@ -24,12 +25,16 @@ export const DEFAULT_SIMULATION_CONFIG = Object.freeze({
   nicheWidth: 0.2,
   translocationRate: 0,
   sampleSize: 24,
+  environmentSchedule: null,
 });
 
 export class PopulationSimulation {
   constructor(config = {}) {
     this.config = { ...DEFAULT_SIMULATION_CONFIG, ...config };
     this.rng = new SeededRandom(this.config.seed);
+    this.environmentSchedule = new EnvironmentSchedule(
+      this.config.environmentSchedule ?? { source: this.config.environment },
+    );
     Individual.resetIds();
     this.population = this._createFounderPopulation(this.config.founderGenome ?? Genome.random());
     this.snapshots = [];
@@ -39,9 +44,10 @@ export class PopulationSimulation {
     this.snapshots = [];
     let previousStats = null;
     for (let generation = 0; generation <= this.config.generations; generation++) {
-      this._scorePopulation();
+      const environmentState = this.environmentSchedule.atGeneration(generation);
+      this._scorePopulation(generation, environmentState);
       const stats = collectPopulationStats(this.population, generation, previousStats);
-      const snapshot = this._snapshot(generation, stats);
+      const snapshot = this._snapshot(generation, stats, environmentState);
       this.snapshots.push(snapshot);
       previousStats = stats;
       if (generation < this.config.generations) this.population = this._breedNextGeneration(generation + 1);
@@ -53,9 +59,10 @@ export class PopulationSimulation {
     this.snapshots = [];
     let previousStats = null;
     for (let generation = 0; generation <= this.config.generations; generation++) {
-      this._scorePopulation();
+      const environmentState = this.environmentSchedule.atGeneration(generation);
+      this._scorePopulation(generation, environmentState);
       const stats = collectPopulationStats(this.population, generation, previousStats);
-      const snapshot = this._snapshot(generation, stats);
+      const snapshot = this._snapshot(generation, stats, environmentState);
       this.snapshots.push(snapshot);
       previousStats = stats;
       yield snapshot;
@@ -87,13 +94,13 @@ export class PopulationSimulation {
     });
   }
 
-  _scorePopulation() {
+  _scorePopulation(generation, environmentState) {
     for (const individual of this.population) {
       let score;
       if (this.config.fitnessFunction) {
-        score = this.config.fitnessFunction(individual, this.population);
+        score = this.config.fitnessFunction(individual, this.population, generation);
       } else {
-        score = environmentFitness(individual.phenotype, this.config.environment);
+        score = environmentFitness(individual.phenotype, environmentState.targetTraits);
         if (this.config.competitionEnabled) {
           score *= competitionFitness(individual, this.population, this.config.nicheWidth);
         }
@@ -144,7 +151,7 @@ export class PopulationSimulation {
     return candidates[candidates.length - 1];
   }
 
-  _snapshot(generation, stats) {
+  _snapshot(generation, stats, environmentState) {
     const representatives = _sampleEvenly(
       [...this.population].sort((a, b) => b.fitness - a.fitness),
       Math.min(this.config.sampleSize, this.population.length),
@@ -154,6 +161,7 @@ export class PopulationSimulation {
       population: this.population,
       representatives,
       stats,
+      environmentState,
       assumptions: {
         overlappingGenerations: false,
         constantPopulationSize: true,

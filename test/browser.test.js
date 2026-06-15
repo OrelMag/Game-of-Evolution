@@ -16,6 +16,7 @@ test('population simulation renders and exposes diploid details', { timeout: 300
   t.after(() => browser.close());
   const page = await browser.newPage();
   await page.goto('http://127.0.0.1:4173', { waitUntil: 'networkidle' });
+  await page.selectOption('#ctrl-speed', '0');
   await page.click('#btn-run');
   const selectedId = await page.locator('.population-card').first().getAttribute('data-individual-id');
   await page.locator('.population-card').first().click();
