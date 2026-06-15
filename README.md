@@ -22,6 +22,9 @@ Open the URL printed by `serve`.
 - Fitness-weighted parent sampling
 - Genetic drift emerging from finite parent and gamete sampling
 - Trait-based environmental selection and ecological competition
+- Live pause/resume/step playback with animated, changing habitats
+- Metabolic, epistatic, sexual, artificial, and manual breeding pressures
+- Optional age structure, carrying capacity, migration, assortative mating, and predator-prey co-evolution
 - Complete parent IDs with a sampled pedigree display
 
 G, O, and D are abstract alleles, not DNA bases. A legacy 120-character genome initializes a homozygous founder population, preserving existing creature inputs and `#g=` share links.
@@ -31,6 +34,7 @@ G, O, and D are abstract alleles, not DNA bases. A legacy 120-character genome i
 - **Population:** representative individuals from the selected generation
 - **Ancestry:** interactive two-parent pedigree DAG with shared ancestors, depth controls, pan, and zoom
 - **Population genetics:** allele-frequency, fitness, heterozygosity, fixation, and loss trends
+- **Lineage path:** one recorded path through the real diploid pedigree
 - **Individual inspector:** both homologous genomes and their expressed body-module phenotype
 
 The application deliberately calls genetic-distance groupings clusters rather than species. Reproductive isolation is not modeled yet.

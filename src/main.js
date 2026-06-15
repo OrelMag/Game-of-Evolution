@@ -90,6 +90,25 @@ function _config() {
     mutationBias: biasAllele
       ? { allele: biasAllele, strength: _number('ctrl-bias-strength') / 100 }
       : null,
+    demography: {
+      enabled: document.getElementById('ctrl-demography').checked,
+      carryingCapacity: _number('ctrl-carrying-capacity'),
+      longevity: _number('ctrl-longevity'),
+      matureAge: _number('ctrl-maturity'),
+      fecundity: _number('ctrl-fecundity'),
+    },
+    migration: {
+      subpopulations: _number('ctrl-subpopulations'),
+      rate: _number('ctrl-migration') / 100,
+    },
+    reproductiveIsolation: {
+      enabled: document.getElementById('ctrl-isolation').checked,
+      threshold: _number('ctrl-isolation-threshold') / 100,
+    },
+    predator: {
+      enabled: document.getElementById('ctrl-predator').checked,
+      size: _number('ctrl-predator-size'),
+    },
     translocationRate: _number('ctrl-translocation') / 100,
     founderGenome: founderDiploid.haplotypeA,
     initialGenomes: [founderDiploid],
@@ -188,10 +207,28 @@ function _showSnapshot(index) {
   document.getElementById('summary-heterozygosity').textContent = stats.observedHeterozygosity.toFixed(3);
   document.getElementById('summary-ne').textContent = stats.effectivePopulationSize.toFixed(1);
   document.getElementById('summary-variance').textContent = stats.phenotypeVariance.toFixed(0);
+  document.getElementById('summary-age').textContent = stats.meanAge.toFixed(1);
   _renderPopulation();
+  _renderPredators();
   _drawCharts();
   _renderFixationEvents();
   _renderNarration();
+}
+
+function _renderPredators() {
+  const strip = document.getElementById('predator-strip');
+  const grid = document.getElementById('predator-grid');
+  const predators = currentSnapshot.predatorPopulation ?? [];
+  strip.classList.toggle('hidden', predators.length === 0);
+  grid.innerHTML = '';
+  for (const predator of predators.slice(0, 12)) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 54;
+    canvas.height = 66;
+    renderer.renderPhenotype(predator.phenotype, canvas);
+    canvas.title = `${predator.id} fitness ${predator.fitness.toFixed(2)}`;
+    grid.appendChild(canvas);
+  }
 }
 
 function _renderNarration() {
@@ -437,6 +474,14 @@ function _bindControls() {
     ['ctrl-env-timescale', 'val-env-timescale', value => value],
     ['ctrl-metabolic-budget', 'val-metabolic-budget', value => `${value}%`],
     ['ctrl-bias-strength', 'val-bias-strength', value => `${value}%`],
+    ['ctrl-carrying-capacity', 'val-carrying-capacity', value => value],
+    ['ctrl-longevity', 'val-longevity', value => value],
+    ['ctrl-maturity', 'val-maturity', value => value],
+    ['ctrl-fecundity', 'val-fecundity', value => value],
+    ['ctrl-subpopulations', 'val-subpopulations', value => value],
+    ['ctrl-migration', 'val-migration', value => `${value}%`],
+    ['ctrl-isolation-threshold', 'val-isolation-threshold', value => `${value}%`],
+    ['ctrl-predator-size', 'val-predator-size', value => value],
   ];
   for (const [inputId, displayId, format] of displays) {
     const input = document.getElementById(inputId);

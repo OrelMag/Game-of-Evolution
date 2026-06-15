@@ -151,6 +151,21 @@
           <label class="control-row"><span class="label-text">Bias strength</span><input id="ctrl-bias-strength" type="range" min="0" max="100" value="60" /><span id="val-bias-strength" class="value-display">60%</span></label>
         </section>
 
+        <section class="control-section">
+          <h2>Demography and Ecology</h2>
+          <label class="control-row crossover-row"><input id="ctrl-demography" type="checkbox" /><span class="label-text">Overlapping generations</span></label>
+          <label class="control-row"><span class="label-text">Carrying capacity</span><input id="ctrl-carrying-capacity" type="range" min="10" max="300" value="100" /><span id="val-carrying-capacity" class="value-display">100</span></label>
+          <label class="control-row"><span class="label-text">Longevity</span><input id="ctrl-longevity" type="range" min="2" max="20" value="8" /><span id="val-longevity" class="value-display">8</span></label>
+          <label class="control-row"><span class="label-text">Maturity age</span><input id="ctrl-maturity" type="range" min="1" max="8" value="1" /><span id="val-maturity" class="value-display">1</span></label>
+          <label class="control-row"><span class="label-text">Fecundity</span><input id="ctrl-fecundity" type="range" min="1" max="4" value="2" /><span id="val-fecundity" class="value-display">2</span></label>
+          <label class="control-row"><span class="label-text">Subpopulations</span><input id="ctrl-subpopulations" type="range" min="1" max="4" value="1" /><span id="val-subpopulations" class="value-display">1</span></label>
+          <label class="control-row"><span class="label-text">Migration rate</span><input id="ctrl-migration" type="range" min="0" max="50" value="5" /><span id="val-migration" class="value-display">5%</span></label>
+          <label class="control-row crossover-row"><input id="ctrl-isolation" type="checkbox" /><span class="label-text">Assortative mating</span></label>
+          <label class="control-row"><span class="label-text">Compatibility distance</span><input id="ctrl-isolation-threshold" type="range" min="5" max="100" value="30" /><span id="val-isolation-threshold" class="value-display">30%</span></label>
+          <label class="control-row crossover-row"><input id="ctrl-predator" type="checkbox" /><span class="label-text">Predator population</span></label>
+          <label class="control-row"><span class="label-text">Predator population</span><input id="ctrl-predator-size" type="range" min="10" max="100" value="30" /><span id="val-predator-size" class="value-display">30</span></label>
+        </section>
+
         <section class="control-section assumptions">
           <h2>Model Assumptions</h2>
           <p>Non-overlapping generations</p>
@@ -168,6 +183,7 @@
           <div class="summary-stat"><span>Heterozygosity</span><strong id="summary-heterozygosity">0.000</strong></div>
           <div class="summary-stat"><span>Estimated N<sub>e</sub></span><strong id="summary-ne">100</strong></div>
           <div class="summary-stat"><span>Trait variance</span><strong id="summary-variance">0</strong></div>
+          <div class="summary-stat"><span>Mean age</span><strong id="summary-age">0</strong></div>
         </div>
 
         <nav id="workspace-tabs">
@@ -182,6 +198,7 @@
         </nav>
 
         <div id="population-view" class="workspace-view active">
+          <div id="predator-strip" class="hidden"><strong>Predator population</strong><div id="predator-grid"></div></div>
           <div id="population-grid"></div>
         </div>
         <div id="ancestry-view" class="workspace-view">

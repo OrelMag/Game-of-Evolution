@@ -11,6 +11,7 @@ import {
 } from '../selection/phenotypeFitness.js';
 import { Individual } from './individual.js';
 import { collectPopulationStats } from './populationStats.js';
+import { PredatorPopulation } from './predatorPopulation.js';
 
 export const DEFAULT_SIMULATION_CONFIG = Object.freeze({
   generations: 30,
@@ -30,6 +31,10 @@ export const DEFAULT_SIMULATION_CONFIG = Object.freeze({
   fitnessPressures: {},
   mutationBias: null,
   sexualSelection: null,
+  demography: null,
+  migration: null,
+  reproductiveIsolation: null,
+  predator: null,
 });
 
 export class PopulationSimulation {
@@ -45,6 +50,15 @@ export class PopulationSimulation {
       ...this.config.fitnessPressures,
     });
     this.breedingPoolIds = null;
+    this.predators = this.config.predator?.enabled
+      ? new PredatorPopulation({
+          size: this.config.predator.size ?? 30,
+          mutationRate: this.config.mutationRate,
+          recombinationRate: this.config.recombinationRate,
+          dominanceModel: this.config.dominanceModel,
+          rng: this.rng,
+        })
+      : null;
     Individual.resetIds();
     this.population = this._createFounderPopulation(this.config.founderGenome ?? Genome.random());
     this.snapshots = [];
@@ -60,7 +74,7 @@ export class PopulationSimulation {
       const snapshot = this._snapshot(generation, stats, environmentState);
       this.snapshots.push(snapshot);
       previousStats = stats;
-      if (generation < this.config.generations) this.population = this._breedNextGeneration(generation + 1);
+      if (generation < this.config.generations) this._advanceGeneration(generation + 1);
     }
     return this.snapshots;
   }
@@ -76,7 +90,7 @@ export class PopulationSimulation {
       this.snapshots.push(snapshot);
       previousStats = stats;
       yield snapshot;
-      if (generation < this.config.generations) this.population = this._breedNextGeneration(generation + 1);
+      if (generation < this.config.generations) this._advanceGeneration(generation + 1);
     }
   }
 
@@ -92,19 +106,22 @@ export class PopulationSimulation {
     const initialGenomes = this.config.initialGenomes?.length
       ? this.config.initialGenomes
       : [DiploidGenome.fromLegacy(founderGenome)];
+    const subpopulations = Math.max(1, this.config.migration?.subpopulations ?? 1);
     return Array.from({ length: this.config.populationSize }, (_, index) => this._makeIndividual({
       genome: initialGenomes[index % initialGenomes.length],
       generation: 0,
       parentIds: [],
+      subpopulation: index % subpopulations,
     }));
   }
 
-  _makeIndividual({ genome, generation, parentIds }) {
+  _makeIndividual({ genome, generation, parentIds, subpopulation = 0 }) {
     return new Individual({
       genome,
       generation,
       parentIds,
       phenotype: decodeDiploidPhenotype(genome, this.config.dominanceModel),
+      subpopulation,
     });
   }
 
@@ -121,6 +138,7 @@ export class PopulationSimulation {
           population: this.population,
           generation,
           environmentState,
+          predatorPopulation: this.predators,
         });
       }
       individual.viabilityScore = result.combined;
@@ -137,20 +155,77 @@ export class PopulationSimulation {
     while (offspring.length < this.config.populationSize) {
       const parentA = this._sampleParent();
       const sexual = this.config.matingSystem === 'sexual' && this.population.length > 1;
-      const parentB = sexual ? this._sampleParent(parentA.id) : parentA;
+      const parentB = sexual ? this._sampleMate(parentA) : parentA;
       const gameteA = parentA.genome.makeGamete(this._gameteOptions());
       const gameteB = parentB.genome.makeGamete(this._gameteOptions());
       let genome = new DiploidGenome(gameteA, gameteB);
       if (this.config.translocationRate > 0 && this.rng.next() < this.config.translocationRate) {
         genome = genome.translocateModule(this.rng);
       }
+      const subpopulation = this._offspringSubpopulation(parentA.subpopulation);
       offspring.push(this._makeIndividual({
         genome,
         generation,
         parentIds: [parentA.id, parentB.id],
+        subpopulation,
       }));
     }
     return offspring;
+  }
+
+  _advanceGeneration(generation) {
+    this.predators?.advance(this.population, generation);
+    this.population = this.config.demography?.enabled
+      ? this._advanceDemography(generation)
+      : this._breedNextGeneration(generation);
+  }
+
+  _advanceDemography(generation) {
+    const config = this.config.demography;
+    for (const individual of this.population) individual.age++;
+    const mature = this.population.filter(individual => individual.age >= config.matureAge);
+    const original = this.population;
+    this.population = mature.length > 1 ? mature : original;
+    const targetBirths = Math.max(1, mature.length * config.fecundity);
+    const previousSize = this.config.populationSize;
+    this.config.populationSize = targetBirths;
+    const newborns = this._breedNextGeneration(generation);
+    this.config.populationSize = previousSize;
+    this.population = original;
+    const viableAdults = original.filter(individual => individual.age < config.longevity);
+    const candidates = [...viableAdults, ...newborns];
+    return _weightedSampleWithoutReplacement(
+      candidates,
+      Math.min(config.carryingCapacity, candidates.length),
+      individual => individual.fitness,
+      this.rng,
+    );
+  }
+
+  _sampleMate(parent) {
+    const isolation = this.config.reproductiveIsolation;
+    if (!isolation?.enabled) return this._sampleParent(parent.id);
+    const originalPool = this.population;
+    const compatible = originalPool.filter(candidate =>
+      candidate.id !== parent.id
+      && candidate.genome.haplotypeA.hammingDistance(parent.genome.haplotypeA) / 120 <= isolation.threshold
+    );
+    if (compatible.length === 0) return this._sampleParent(parent.id);
+    const previous = this.population;
+    this.population = compatible;
+    const mate = this._sampleParent();
+    this.population = previous;
+    return mate;
+  }
+
+  _offspringSubpopulation(parentSubpopulation) {
+    const migration = this.config.migration;
+    if (!migration || migration.subpopulations <= 1 || this.rng.next() >= migration.rate) {
+      return parentSubpopulation;
+    }
+    let destination = this.rng.int(migration.subpopulations - 1);
+    if (destination >= parentSubpopulation) destination++;
+    return destination;
   }
 
   _gameteOptions() {
@@ -191,6 +266,7 @@ export class PopulationSimulation {
       representatives,
       stats,
       environmentState,
+      predatorPopulation: this.predators?.population ?? [],
       assumptions: {
         overlappingGenerations: false,
         constantPopulationSize: true,
@@ -205,4 +281,23 @@ function _sampleEvenly(items, count) {
   return Array.from({ length: count }, (_, index) =>
     items[Math.floor(index * items.length / count)]
   );
+}
+
+function _weightedSampleWithoutReplacement(items, count, weight, rng) {
+  const pool = [...items];
+  const selected = [];
+  while (selected.length < count && pool.length > 0) {
+    const total = pool.reduce((sum, item) => sum + Math.max(0.0001, weight(item)), 0);
+    let draw = rng.next() * total;
+    let selectedIndex = pool.length - 1;
+    for (let index = 0; index < pool.length; index++) {
+      draw -= Math.max(0.0001, weight(pool[index]));
+      if (draw <= 0) {
+        selectedIndex = index;
+        break;
+      }
+    }
+    selected.push(pool.splice(selectedIndex, 1)[0]);
+  }
+  return selected;
 }

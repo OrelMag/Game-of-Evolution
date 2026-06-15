@@ -31,6 +31,10 @@ export class FitnessPipeline {
       add('Artificial target', _diploidTargetFitness(individual.genome, this.config.targetGenome),
         this.config.targetStrength ?? 0.5, 'artificial');
     }
+    if (context.predatorPopulation) {
+      add('Predator evasion', context.predatorPopulation.evasionScore(individual),
+        this.config.predatorStrength ?? 0.6);
+    }
 
     let combined = 1;
     for (const component of components) {

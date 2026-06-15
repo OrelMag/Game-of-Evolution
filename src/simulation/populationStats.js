@@ -66,6 +66,14 @@ export function collectPopulationStats(population, generation, previous = null) 
     moduleFrequencies,
     fixationEvents,
     diversity: _diploidDiversity(population),
+    meanAge: population.reduce((sum, individual) => sum + (individual.age ?? 0), 0) / population.length,
+    subpopulationCounts: Object.fromEntries(
+      [...new Set(population.map(individual => individual.subpopulation ?? 0))]
+        .map(subpopulation => [
+          subpopulation,
+          population.filter(individual => (individual.subpopulation ?? 0) === subpopulation).length,
+        ]),
+    ),
   };
 }
 
