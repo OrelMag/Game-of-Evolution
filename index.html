@@ -9,347 +9,261 @@
 <body>
   <div id="app">
     <header id="app-header">
-      <div class="header-left">
-        <h1>🧬 Game of Evolution</h1>
+      <div>
+        <h1>Game of Evolution</h1>
+        <span class="header-subtitle">Finite-population genetics sandbox</span>
       </div>
       <div class="header-right">
-        <span id="node-count-hint" class="hint"></span>
-        <button id="btn-step"      class="btn btn-ghost btn-sm">⏭ Step</button>
-        <button id="btn-pause"     class="btn btn-secondary" disabled>⏸ Pause</button>
-        <button id="btn-edit"      class="btn btn-secondary">✏ Edit</button>
-        <button id="btn-randomize" class="btn btn-secondary">↺ Randomize</button>
-        <button id="btn-run"       class="btn btn-primary">▶ Run</button>
+        <span id="run-status" class="hint">Ready</span>
+        <button id="btn-step" class="btn btn-ghost">Step</button>
+        <button id="btn-pause" class="btn btn-secondary" disabled>Pause</button>
+        <button id="btn-randomize" class="btn btn-secondary">Random founder</button>
+        <button id="btn-run" class="btn btn-primary">Run simulation</button>
       </div>
     </header>
 
-    <main id="app-main">
-      <!-- Left panel: controls -->
+    <main id="population-app">
       <aside id="panel-controls">
         <section class="control-section">
-          <h2>Simulation</h2>
-
-          <label class="control-row" id="row-generations">
+          <h2>Population</h2>
+          <label class="control-row">
             <span class="label-text">Generations</span>
-            <input type="range" id="ctrl-generations" min="1" max="20" value="5" />
-            <span class="value-display" id="val-generations">5</span>
+            <input id="ctrl-generations" type="range" min="1" max="100" value="30" />
+            <span id="val-generations" class="value-display">30</span>
           </label>
-
-          <label class="control-row crossover-row">
-            <input type="checkbox" id="ctrl-infinite" />
-            <span class="label-text">Infinite mode</span>
-          </label>
-
-          <label class="control-row" id="row-max-survivors" style="display:none">
-            <span class="label-text">Max survivors</span>
-            <input type="range" id="ctrl-max-survivors" min="2" max="20" value="8" />
-            <span class="value-display" id="val-max-survivors">8</span>
-          </label>
-
           <label class="control-row">
-            <span class="label-text">Branching factor</span>
-            <input type="range" id="ctrl-branching" min="1" max="4" value="2" />
-            <span class="value-display" id="val-branching">2</span>
+            <span class="label-text">Population size</span>
+            <input id="ctrl-population" type="range" min="10" max="300" step="10" value="100" />
+            <span id="val-population" class="value-display">100</span>
           </label>
-
           <label class="control-row">
-            <span class="label-text">Mutation rate</span>
-            <input type="range" id="ctrl-mutation" min="1" max="100" value="51" />
-            <span class="value-display" id="val-mutation">1.0%</span>
-          </label>
-
-          <label class="control-row">
-            <span class="label-text">Mutation type</span>
-            <select id="ctrl-mutation-mode" class="speed-select">
-              <option value="point" selected>Point</option>
-              <option value="inversion">Inversion</option>
-              <option value="swap">Segment swap</option>
-              <option value="mixed">Mixed</option>
+            <span class="label-text">Mating system</span>
+            <select id="ctrl-mating" class="speed-select">
+              <option value="sexual" selected>Sexual, no selfing</option>
+              <option value="asexual">Asexual selfing</option>
             </select>
           </label>
-
+          <label class="control-row">
+            <span class="label-text">Random seed</span>
+            <input id="ctrl-seed" class="text-control" value="evolution" />
+          </label>
           <label class="control-row">
             <span class="label-text">Playback speed</span>
             <select id="ctrl-speed" class="speed-select">
-              <option value="1200">Slow</option>
-              <option value="600" selected>Normal</option>
-              <option value="250">Fast</option>
-              <option value="80">Instant</option>
+              <option value="1000">Slow</option>
+              <option value="450" selected>Normal</option>
+              <option value="120">Fast</option>
+              <option value="0">Instant</option>
             </select>
           </label>
-
-          <label class="control-row">
-            <span class="label-text">Transposition rate</span>
-            <input type="range" id="ctrl-transposition" min="0" max="100" value="0" />
-            <span class="value-display" id="val-transposition">0%</span>
-          </label>
-
-          <label class="control-row">
-            <span class="label-text">Inversion rate</span>
-            <input type="range" id="ctrl-inversion" min="0" max="100" value="0" />
-            <span class="value-display" id="val-inversion">0%</span>
-          </label>
-
-          <label class="control-row">
-            <span class="label-text">Mutation bias</span>
-            <select id="ctrl-mut-bias" class="speed-select">
-              <option value="none" selected>Unbiased</option>
-              <option value="G">Toward G</option>
-              <option value="O">Toward O</option>
-              <option value="D">Toward D</option>
-            </select>
-          </label>
-
-          <label class="control-row" id="row-mut-bias-strength" style="display:none">
-            <span class="label-text">Bias strength</span>
-            <input type="range" id="ctrl-mut-bias-strength" min="0" max="100" value="50" />
-            <span class="value-display" id="val-mut-bias-strength">50%</span>
-          </label>
-
-          <label class="control-row crossover-row">
-            <input type="checkbox" id="ctrl-crossover" />
-            <span class="label-text">Sexual reproduction</span>
-          </label>
-
-          <label class="control-row crossover-row">
-            <input type="checkbox" id="ctrl-sexual-selection" />
-            <span class="label-text">Sexual selection</span>
-          </label>
-
-          <label class="control-row" id="row-display-trait" style="display:none">
-            <span class="label-text">Display trait</span>
-            <select id="ctrl-display-trait" class="speed-select">
-              <option value="crest" selected>Cranial crest</option>
-              <option value="markings">Markings</option>
-              <option value="tail">Tail</option>
-              <option value="body">Body size</option>
-            </select>
-          </label>
-
-          <label class="control-row crossover-row">
-            <input type="checkbox" id="ctrl-prop-reproduction" />
-            <span class="label-text">Fitness-scaled fecundity</span>
-          </label>
-
-          <label class="control-row crossover-row">
-            <input type="checkbox" id="ctrl-speciation" />
-            <span class="label-text">Species colouring</span>
-          </label>
-
-          <label class="control-row crossover-row">
-            <input type="checkbox" id="ctrl-popdyn" />
-            <span class="label-text">Population dynamics</span>
-          </label>
-
-          <label class="control-row" id="row-carrying-capacity" style="display:none">
-            <span class="label-text">Carrying capacity</span>
-            <input type="range" id="ctrl-carrying-capacity" min="4" max="512" value="60" />
-            <span class="value-display" id="val-carrying-capacity">60</span>
-          </label>
-
-          <label class="control-row" id="row-longevity" style="display:none">
-            <span class="label-text">Longevity</span>
-            <input type="range" id="ctrl-longevity" min="1" max="20" value="8" />
-            <span class="value-display" id="val-longevity">8</span>
-          </label>
-
-          <label class="control-row" id="row-fecundity" style="display:none">
-            <span class="label-text">Fecundity</span>
-            <input type="range" id="ctrl-fecundity" min="1" max="4" value="2" />
-            <span class="value-display" id="val-fecundity">2</span>
-          </label>
-
-          <div id="scrubber-row" class="control-row hidden">
-            <span class="label-text">View gen</span>
-            <input type="range" id="ctrl-scrubber" min="0" max="1" value="1" step="1" />
-            <span class="value-display" id="val-scrubber">—</span>
-          </div>
+          <button id="btn-edit-founder" class="btn btn-ghost btn-sm">Edit diploid founder</button>
         </section>
 
-        <!-- Selection panel injected here by selectionPanel.js -->
-        <div id="selection-panel-mount"></div>
+        <section class="control-section">
+          <h2>Inheritance</h2>
+          <label class="control-row">
+            <span class="label-text">Mutation / allele</span>
+            <input id="ctrl-mutation" type="range" min="0" max="30" value="1" />
+            <span id="val-mutation" class="value-display">0.1%</span>
+          </label>
+          <label class="control-row">
+            <span class="label-text">Recombination / locus</span>
+            <input id="ctrl-recombination" type="range" min="0" max="10" value="1" />
+            <span id="val-recombination" class="value-display">1.0%</span>
+          </label>
+          <label class="control-row">
+            <span class="label-text">Dominance</span>
+            <select id="ctrl-dominance" class="speed-select">
+              <option value="additive" selected>Additive</option>
+              <option value="gDominant">G dominant</option>
+              <option value="oDominant">O dominant</option>
+              <option value="dDominant">D dominant</option>
+            </select>
+          </label>
+          <label class="control-row">
+            <span class="label-text">Module translocation</span>
+            <input id="ctrl-translocation" type="range" min="0" max="20" value="0" />
+            <span id="val-translocation" class="value-display">0%</span>
+          </label>
+          <p class="science-note">Recombination switches between homologous chromosome copies while making gametes. Inversions are disabled because reversing count-based modules has no phenotypic effect.</p>
+        </section>
+
+        <section class="control-section">
+          <h2>Natural Selection</h2>
+          <label class="control-row">
+            <span class="label-text">Environment</span>
+            <select id="ctrl-environment" class="speed-select">
+              <option value="neutral">Neutral laboratory</option>
+              <option value="arctic">Arctic tundra</option>
+              <option value="deepSea">Deep sea</option>
+              <option value="desert">Hot desert</option>
+              <option value="forest">Dense forest</option>
+              <option value="volcanic">Volcanic vents</option>
+            </select>
+          </label>
+          <label class="control-row">
+            <span class="label-text">Change over time</span>
+            <select id="ctrl-env-mode" class="speed-select">
+              <option value="static">Static</option>
+              <option value="drift">Gradual drift</option>
+              <option value="oscillate">Seasonal oscillation</option>
+              <option value="catastrophe">Catastrophe cycle</option>
+            </select>
+          </label>
+          <label class="control-row">
+            <span class="label-text">Target habitat</span>
+            <select id="ctrl-env-target" class="speed-select">
+              <option value="arctic">Arctic tundra</option>
+              <option value="deepSea" selected>Deep sea</option>
+              <option value="desert">Hot desert</option>
+              <option value="forest">Dense forest</option>
+              <option value="volcanic">Volcanic vents</option>
+            </select>
+          </label>
+          <label class="control-row">
+            <span class="label-text">Timescale</span>
+            <input id="ctrl-env-timescale" type="range" min="2" max="40" value="15" />
+            <span id="val-env-timescale" class="value-display">15</span>
+          </label>
+          <label class="control-row">
+            <span class="label-text">Selection strength</span>
+            <input id="ctrl-selection" type="range" min="0" max="100" value="35" />
+            <span id="val-selection" class="value-display">35%</span>
+          </label>
+          <label class="control-row crossover-row">
+            <input id="ctrl-competition" type="checkbox" />
+            <span class="label-text">Trait-based competition</span>
+          </label>
+          <label class="control-row crossover-row"><input id="ctrl-metabolism" type="checkbox" /><span class="label-text">Metabolic trade-offs</span></label>
+          <label class="control-row"><span class="label-text">Energy budget</span><input id="ctrl-metabolic-budget" type="range" min="10" max="90" value="40" /><span id="val-metabolic-budget" class="value-display">40%</span></label>
+          <label class="control-row crossover-row"><input id="ctrl-epistasis" type="checkbox" /><span class="label-text">Phenotype epistasis</span></label>
+          <label class="control-row crossover-row"><input id="ctrl-sexual-selection" type="checkbox" /><span class="label-text">Sexual selection</span></label>
+          <label class="control-row"><span class="label-text">Ornament</span><select id="ctrl-ornament" class="speed-select"><option value="crest">Cranial crest</option><option value="markings">Markings</option><option value="tail">Tail</option><option value="body">Body size</option></select></label>
+          <label class="control-row crossover-row"><input id="ctrl-target-enabled" type="checkbox" /><span class="label-text">Artificial target</span></label>
+          <label class="founder-control"><span class="label-text">Target genome</span><textarea id="ctrl-target-genome" class="target-input" rows="2" maxlength="120"></textarea></label>
+          <label class="control-row crossover-row"><input id="ctrl-manual-breeding" type="checkbox" /><span class="label-text">Choose breeding pool</span></label>
+          <p class="science-note">Fitness changes the probability of becoming a parent. Drift emerges automatically because a finite number of parents and gametes are sampled.</p>
+        </section>
+
+        <section class="control-section">
+          <h2>Mutation Bias</h2>
+          <label class="control-row"><span class="label-text">Favored allele</span><select id="ctrl-mutation-bias" class="speed-select"><option value="">None</option><option value="G">G</option><option value="O">O</option><option value="D">D</option></select></label>
+          <label class="control-row"><span class="label-text">Bias strength</span><input id="ctrl-bias-strength" type="range" min="0" max="100" value="60" /><span id="val-bias-strength" class="value-display">60%</span></label>
+        </section>
+
+        <section class="control-section">
+          <h2>Demography and Ecology</h2>
+          <label class="control-row crossover-row"><input id="ctrl-demography" type="checkbox" /><span class="label-text">Overlapping generations</span></label>
+          <label class="control-row"><span class="label-text">Carrying capacity</span><input id="ctrl-carrying-capacity" type="range" min="10" max="300" value="100" /><span id="val-carrying-capacity" class="value-display">100</span></label>
+          <label class="control-row"><span class="label-text">Longevity</span><input id="ctrl-longevity" type="range" min="2" max="20" value="8" /><span id="val-longevity" class="value-display">8</span></label>
+          <label class="control-row"><span class="label-text">Maturity age</span><input id="ctrl-maturity" type="range" min="1" max="8" value="1" /><span id="val-maturity" class="value-display">1</span></label>
+          <label class="control-row"><span class="label-text">Fecundity</span><input id="ctrl-fecundity" type="range" min="1" max="4" value="2" /><span id="val-fecundity" class="value-display">2</span></label>
+          <label class="control-row"><span class="label-text">Subpopulations</span><input id="ctrl-subpopulations" type="range" min="1" max="4" value="1" /><span id="val-subpopulations" class="value-display">1</span></label>
+          <label class="control-row"><span class="label-text">Migration rate</span><input id="ctrl-migration" type="range" min="0" max="50" value="5" /><span id="val-migration" class="value-display">5%</span></label>
+          <label class="control-row crossover-row"><input id="ctrl-isolation" type="checkbox" /><span class="label-text">Assortative mating</span></label>
+          <label class="control-row"><span class="label-text">Compatibility distance</span><input id="ctrl-isolation-threshold" type="range" min="5" max="100" value="30" /><span id="val-isolation-threshold" class="value-display">30%</span></label>
+          <label class="control-row crossover-row"><input id="ctrl-predator" type="checkbox" /><span class="label-text">Predator population</span></label>
+          <label class="control-row"><span class="label-text">Predator population</span><input id="ctrl-predator-size" type="range" min="10" max="100" value="30" /><span id="val-predator-size" class="value-display">30</span></label>
+        </section>
+
+        <section class="control-section assumptions">
+          <h2>Model Assumptions</h2>
+          <p>Non-overlapping generations</p>
+          <p>Constant population size</p>
+          <p>G/O/D are abstract alleles</p>
+          <p>Species labels are not inferred</p>
+        </section>
       </aside>
 
-      <!-- Center panel: evolutionary tree + stats -->
-      <section id="panel-tree">
+      <section id="population-workspace">
         <div id="generation-narration" class="generation-narration"></div>
-        <div id="mode-tabs">
-          <button id="tab-tree"  class="tab-btn active">Tree</button>
-          <button id="tab-trace" class="tab-btn">Trace</button>
+        <div id="generation-summary">
+          <div class="summary-stat"><span>Generation</span><strong id="summary-generation">0</strong></div>
+          <div class="summary-stat"><span>Mean fitness</span><strong id="summary-fitness">1.000</strong></div>
+          <div class="summary-stat"><span>Heterozygosity</span><strong id="summary-heterozygosity">0.000</strong></div>
+          <div class="summary-stat"><span>Estimated N<sub>e</sub></span><strong id="summary-ne">100</strong></div>
+          <div class="summary-stat"><span>Trait variance</span><strong id="summary-variance">0</strong></div>
+          <div class="summary-stat"><span>Mean age</span><strong id="summary-age">0</strong></div>
         </div>
 
-        <div id="tree-row">
-          <div id="tree-container">
-            <svg id="tree-svg" xmlns="http://www.w3.org/2000/svg">
-<g id="tree-root-group">
-                <g id="tree-edges"></g>
-                <g id="tree-nodes"></g>
-              </g>
+        <nav id="workspace-tabs">
+          <button class="tab-btn active" data-view="population-view">Population</button>
+          <button class="tab-btn" data-view="ancestry-view">Ancestry</button>
+          <button class="tab-btn" data-view="charts-view">Population genetics</button>
+          <button class="tab-btn" data-view="lineage-view">Lineage path</button>
+          <label id="generation-picker-wrap">
+            Generation
+            <input id="generation-picker" type="range" min="0" max="30" value="0" />
+          </label>
+        </nav>
+
+        <div id="population-view" class="workspace-view active">
+          <div id="predator-strip" class="hidden"><strong>Predator population</strong><div id="predator-grid"></div></div>
+          <div id="population-grid"></div>
+        </div>
+        <div id="ancestry-view" class="workspace-view">
+          <div id="ancestry-toolbar">
+            <label>
+              Ancestral generations
+              <input id="ancestry-depth" type="range" min="0" max="8" value="8" />
+              <span id="ancestry-depth-value">8</span>
+            </label>
+            <button id="btn-ancestry-fit" class="btn btn-ghost btn-sm">Fit</button>
+            <button id="btn-ancestry-reset" class="btn btn-ghost btn-sm">Reset view</button>
+            <span id="ancestry-notice"></span>
+          </div>
+          <div id="ancestry-canvas-wrap">
+            <svg id="ancestry-svg" xmlns="http://www.w3.org/2000/svg">
+              <g id="ancestry-graph"></g>
             </svg>
-            <div id="tree-empty-msg">
-              <p>Configure parameters and click <strong>▶ Run</strong> to begin.</p>
+            <div id="ancestry-empty">
+              Select an individual in the Population view to trace both parental lineages.
             </div>
           </div>
-          <!-- Predator tree (shown when predator mode active) -->
-          <div id="predator-tree-container" class="hidden">
-            <div class="tree-label predator-label">Predator lineage</div>
-            <svg id="predator-tree-svg" xmlns="http://www.w3.org/2000/svg">
-              <g id="predator-root-group">
-                <g id="predator-edges"></g>
-                <g id="predator-nodes"></g>
-              </g>
-            </svg>
-          </div>
         </div>
-
-        <!-- Lineage trace panel -->
-        <div id="trace-panel" class="hidden">
-          <div id="trace-controls">
-            <label class="control-row">
-              <span class="label-text">Generations</span>
-              <input type="number" id="trace-generations" min="1" max="50000" value="1000" />
-            </label>
-            <label class="control-row">
-              <span class="label-text">Snapshots</span>
-              <input type="number" id="trace-snapshots" min="10" max="500" value="50" />
-            </label>
-            <button id="btn-run-trace"  class="btn btn-primary btn-sm">&#9654; Run Trace</button>
-            <button id="btn-stop-trace" class="btn btn-secondary btn-sm" disabled>&#9632; Stop</button>
-          </div>
-          <div id="trace-view-mount"></div>
+        <div id="charts-view" class="workspace-view">
+          <section class="chart-card">
+            <h3>Allele frequencies</h3>
+            <canvas id="allele-chart"></canvas>
+          </section>
+          <section class="chart-card">
+            <h3>Fitness and heterozygosity</h3>
+            <canvas id="fitness-chart"></canvas>
+          </section>
+          <section class="chart-card">
+            <h3>Fixation and loss events</h3>
+            <div id="fixation-events"></div>
+          </section>
+          <section class="chart-card">
+            <h3>Positional entropy</h3>
+            <canvas id="entropy-chart"></canvas>
+          </section>
         </div>
-
-        <!-- Stats panel (collapsible) -->
-        <div id="stats-panel" class="hidden">
-          <div id="stats-header">
-            <span>Statistics — fitness &amp; diversity over generations</span>
-            <button id="btn-toggle-stats" class="btn btn-ghost btn-sm" style="margin-left:auto;">Hide</button>
-          </div>
-          <canvas id="stats-canvas"></canvas>
-        </div>
-        <button id="btn-show-stats" class="btn btn-ghost btn-sm stats-show-btn">📊 Stats</button>
-
-        <!-- Drift heatmap panel (collapsible) -->
-        <div id="drift-panel" class="hidden">
-          <div id="drift-header">
-            <span>Genome drift heatmap</span>
-            <button id="btn-toggle-drift" class="btn btn-ghost btn-sm" style="margin-left:auto;">Hide</button>
-          </div>
-          <canvas id="drift-canvas"></canvas>
-        </div>
-        <button id="btn-show-drift" class="btn btn-ghost btn-sm stats-show-btn">🧬 Drift</button>
-
-        <!-- Allele frequency panel (collapsible) -->
-        <div id="allele-panel" class="hidden">
-          <div id="allele-header">
-            <span>Allele frequencies — G / O / D over time</span>
-            <button id="btn-toggle-allele" class="btn btn-ghost btn-sm" style="margin-left:auto;">Hide</button>
-          </div>
-          <canvas id="allele-canvas"></canvas>
-        </div>
-        <button id="btn-show-allele" class="btn btn-ghost btn-sm stats-show-btn">🔬 Alleles</button>
+        <div id="lineage-view" class="workspace-view"><div id="lineage-path"></div></div>
       </section>
 
-      <!-- Right panel: creature detail -->
-      <aside id="panel-creature">
-        <div id="creature-detail-empty">
-          <p>Click a creature in the tree to inspect it.</p>
-        </div>
-        <div id="creature-detail" class="hidden">
-          <canvas id="creature-canvas" width="320" height="390"></canvas>
-          <div id="creature-name" class="creature-name"></div>
-          <div id="creature-meta">
-            <div class="meta-row">
-              <span class="meta-label">Generation</span>
-              <span id="meta-generation">—</span>
-            </div>
-            <div class="meta-row">
-              <span class="meta-label">Fitness</span>
-              <span id="meta-fitness">—</span>
-            </div>
-            <div class="meta-row fitness-bar-row">
-              <div id="fitness-bar-track">
-                <div id="fitness-bar-fill"></div>
-              </div>
-            </div>
-            <div id="fitness-breakdown"></div>
+      <aside id="individual-panel">
+        <div id="individual-empty">Select an individual to inspect genotype and phenotype.</div>
+        <div id="individual-detail" class="hidden">
+          <canvas id="individual-canvas" width="320" height="390"></canvas>
+          <h2 id="individual-title">Individual</h2>
+          <div id="individual-meta"></div>
+          <div id="fitness-breakdown"></div>
+          <div id="individual-actions">
+            <button id="btn-copy-diploid" class="btn btn-ghost btn-sm">Copy genotype</button>
+            <button id="btn-share-diploid" class="btn btn-ghost btn-sm">Share</button>
+            <button id="btn-compare-individual" class="btn btn-ghost btn-sm">Compare</button>
           </div>
-          <div id="crossover-info"></div>
-          <div id="genome-display">
-            <h3>Genome</h3>
-            <div id="genome-parts"></div>
-          </div>
-          <div id="creature-nav">
-            <button id="btn-goto-parent"  class="btn btn-secondary btn-sm">↑ Parent</button>
-            <button id="btn-set-target"   class="btn btn-ghost btn-sm">🎯 Set target</button>
-            <button id="btn-copy-genome"  class="btn btn-ghost btn-sm">⎘ Copy</button>
-            <button id="btn-share"        class="btn btn-ghost btn-sm">🔗 Share</button>
-            <button id="btn-compare"      class="btn btn-ghost btn-sm">⊕ Compare</button>
-          </div>
-        </div>
-        <div id="compare-prompt" class="compare-prompt hidden">
-          Click another creature in the tree to compare.
-        </div>
-        <div id="compare-view" class="hidden">
-          <div class="compare-exit-row">
-            <button id="btn-exit-compare" class="btn btn-ghost btn-sm">✕ Exit Compare</button>
-          </div>
-          <div class="compare-creatures-row">
-            <div class="compare-creature-col">
-              <canvas id="compare-canvas-a" width="140" height="171" class="compare-canvas"></canvas>
-              <div id="compare-name-a" class="creature-name compare-creature-name"></div>
-              <div id="compare-gen-a" class="compare-gen-label"></div>
-            </div>
-            <div class="compare-creature-col">
-              <canvas id="compare-canvas-b" width="140" height="171" class="compare-canvas"></canvas>
-              <div id="compare-name-b" class="creature-name compare-creature-name"></div>
-              <div id="compare-gen-b" class="compare-gen-label"></div>
-            </div>
-          </div>
-          <div class="compare-stats-grid">
-            <div class="compare-stat">
-              <span class="compare-stat-label">Hamming distance</span>
-              <span id="compare-hamming" class="compare-stat-value"></span>
-            </div>
-            <div class="compare-stat">
-              <span class="compare-stat-label">Generation gap</span>
-              <span id="compare-gen-gap" class="compare-stat-value"></span>
-            </div>
-            <div class="compare-stat">
-              <span class="compare-stat-label">Fitness A / B</span>
-              <span id="compare-fitness" class="compare-stat-value"></span>
-            </div>
-            <div class="compare-stat compare-stat-full">
-              <span class="compare-stat-label">Relationship</span>
-              <span id="compare-relationship" class="compare-stat-value"></span>
-            </div>
-          </div>
-          <div class="compare-mrca-row">
-            <button id="btn-find-mrca" class="btn btn-ghost btn-sm">⬆ Find MRCA</button>
-            <span id="mrca-info" class="mrca-info"></span>
-          </div>
-          <div id="compare-genome-display">
-            <h3>Genome diff</h3>
-            <div id="compare-genome-parts"></div>
-          </div>
+          <div id="compare-result" class="hidden"></div>
+          <section>
+            <h3>Genotype to phenotype</h3>
+            <p id="expression-explanation" class="science-note"></p>
+            <div id="diploid-genome"></div>
+          </section>
         </div>
       </aside>
     </main>
   </div>
-
-  <!-- Voting overlay for player selection mode -->
-  <div id="voting-overlay" class="hidden">
-    <div id="voting-modal">
-      <div id="voting-header">
-        <span id="voting-gen-label">Select survivors</span>
-        <p class="voting-hint">Click a card to keep (green) or cull (grey). At least one must survive.</p>
-      </div>
-      <div id="voting-grid"></div>
-      <div id="voting-footer">
-        <button id="voting-confirm" class="btn btn-primary">✓ Confirm selection</button>
-      </div>
-    </div>
-  </div>
-
   <script type="module" src="src/main.js"></script>
 </body>
 </html>

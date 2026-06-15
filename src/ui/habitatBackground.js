@@ -174,7 +174,10 @@ export class HabitatBackground {
 
     this._ctx       = this._canvas.getContext('2d');
     this._config    = null;
+    this._secondaryConfig = null;
     this._particles = [];
+    this._secondaryParticles = [];
+    this._blend = 0;
     this._active    = false;
     this._rafId     = null;
     this._lastTs    = null;
@@ -186,7 +189,19 @@ export class HabitatBackground {
 
   setEnvironment(envKey) {
     this._config = ENV_CONFIG[envKey] ?? ENV_CONFIG.arctic;
+    this._secondaryConfig = this._config;
+    this._blend = 0;
     this._spawnParticles();
+  }
+
+  setTransition(sourceKey, targetKey, blend = 0) {
+    const source = ENV_CONFIG[sourceKey] ?? ENV_CONFIG.deepSea;
+    const target = ENV_CONFIG[targetKey] ?? source;
+    const changed = source !== this._config || target !== this._secondaryConfig;
+    this._config = source;
+    this._secondaryConfig = target;
+    this._blend = Math.max(0, Math.min(1, blend));
+    if (changed) this._spawnParticles();
   }
 
   setActive(bool) {
@@ -220,6 +235,11 @@ export class HabitatBackground {
       { length: this._config.particleCount },
       () => this._config.spawn(this._canvas)
     );
+    const secondary = this._secondaryConfig ?? this._config;
+    this._secondaryParticles = Array.from(
+      { length: secondary.particleCount },
+      () => secondary.spawn(this._canvas)
+    );
   }
 
   _loop(ts) {
@@ -230,19 +250,35 @@ export class HabitatBackground {
     const W   = this._canvas.width;
     const H   = this._canvas.height;
     const cfg = this._config;
+    const secondary = this._secondaryConfig ?? cfg;
     const ctx = this._ctx;
 
     const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, cfg.gradientTop);
-    grad.addColorStop(1, cfg.gradientBottom);
+    grad.addColorStop(0, _mixColor(cfg.gradientTop, secondary.gradientTop, this._blend));
+    grad.addColorStop(1, _mixColor(cfg.gradientBottom, secondary.gradientBottom, this._blend));
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
+    ctx.globalAlpha = 1 - this._blend;
     for (const p of this._particles) {
       cfg.update(p, dt, this._canvas);
       cfg.draw(ctx, p, W, H);
     }
+    ctx.globalAlpha = this._blend;
+    for (const p of this._secondaryParticles) {
+      secondary.update(p, dt, this._canvas);
+      secondary.draw(ctx, p, W, H);
+    }
+    ctx.globalAlpha = 1;
 
     this._rafId = requestAnimationFrame(ts => this._loop(ts));
   }
+}
+
+function _mixColor(a, b, t) {
+  const parse = color => color.match(/\w\w/g).map(hex => parseInt(hex, 16));
+  const left = parse(a);
+  const right = parse(b);
+  const mixed = left.map((value, index) => Math.round(value + (right[index] - value) * t));
+  return `rgb(${mixed.join(',')})`;
 }
