@@ -29,7 +29,7 @@ G, O, and D are abstract alleles, not DNA bases. A legacy 120-character genome i
 ## Views
 
 - **Population:** representative individuals from the selected generation
-- **Sampled pedigree:** offspring and their two parent IDs
+- **Ancestry:** interactive two-parent pedigree DAG with shared ancestors, depth controls, pan, and zoom
 - **Population genetics:** allele-frequency, fitness, heterozygosity, fixation, and loss trends
 - **Individual inspector:** both homologous genomes and their expressed body-module phenotype
 

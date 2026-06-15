@@ -2,6 +2,7 @@ import { CreatureRenderer } from './creature/renderer.js';
 import { Genome } from './genome/genome.js';
 import { PART_CODEBOOK, PART_NAMES } from './creature/traits.js';
 import { PopulationSimulation } from './simulation/populationSimulation.js';
+import { AncestryView } from './ui/ancestryView.js';
 
 const renderer = new CreatureRenderer();
 let founderGenome = _founderFromHash() ?? Genome.random();
@@ -17,11 +18,14 @@ const elements = {
   status: document.getElementById('run-status'),
   picker: document.getElementById('generation-picker'),
   grid: document.getElementById('population-grid'),
-  pedigree: document.getElementById('pedigree-list'),
   detail: document.getElementById('individual-detail'),
   empty: document.getElementById('individual-empty'),
   canvas: document.getElementById('individual-canvas'),
 };
+
+const ancestryView = new AncestryView({
+  onSelect: individual => _showIndividual(individual),
+});
 
 _bindControls();
 _bindTabs();
@@ -50,6 +54,9 @@ function _runSimulation(animate = true) {
   elements.status.textContent = 'Simulating...';
   simulation = new PopulationSimulation(_config());
   snapshots = simulation.run();
+  selectedIndividual = null;
+  ancestryView.setSnapshots(snapshots);
+  ancestryView.clear();
   elements.picker.max = snapshots.length - 1;
   elements.picker.value = animate ? snapshots.length - 1 : 0;
   _showSnapshot(Number(elements.picker.value));
@@ -73,7 +80,6 @@ function _showSnapshot(index) {
   document.getElementById('summary-ne').textContent = stats.effectivePopulationSize.toFixed(1);
   document.getElementById('summary-variance').textContent = stats.phenotypeVariance.toFixed(0);
   _renderPopulation();
-  _renderPedigree();
   _drawCharts();
   _renderFixationEvents();
 }
@@ -96,30 +102,15 @@ function _renderPopulation() {
   }
 }
 
-function _renderPedigree() {
-  elements.pedigree.innerHTML = '';
-  const previous = snapshots[Math.max(0, currentSnapshot.generation - 1)]?.population ?? [];
-  const parentMap = new Map(previous.map(individual => [individual.id, individual]));
-  for (const individual of currentSnapshot.representatives) {
-    const row = document.createElement('button');
-    row.className = 'pedigree-row';
-    const parents = individual.parentIds.length === 0
-      ? 'founder population'
-      : individual.parentIds.map(id => `#${id}`).join(' + ');
-    row.innerHTML = `<strong>#${individual.id}</strong><span>${parents}</span><span>H=${individual.genome.heterozygosity().toFixed(3)}</span>`;
-    row.addEventListener('click', () => _showIndividual(individual, parentMap));
-    elements.pedigree.appendChild(row);
-  }
-}
-
-function _showIndividual(individual, parentMap = null) {
+function _showIndividual(individual) {
   selectedIndividual = individual;
+  ancestryView.show(individual);
   elements.empty.classList.add('hidden');
   elements.detail.classList.remove('hidden');
   renderer.renderPhenotype(individual.phenotype, elements.canvas);
   document.getElementById('individual-title').textContent = `Individual #${individual.id}`;
   const parents = individual.parentIds.length
-    ? individual.parentIds.map(id => parentMap?.has(id) ? `#${id}` : `#${id}`).join(', ')
+    ? individual.parentIds.map(id => `#${id}`).join(', ')
     : 'Founders';
   document.getElementById('individual-meta').innerHTML = `
     <div class="meta-row"><span>Generation</span><strong>${individual.generation}</strong></div>
@@ -257,6 +248,7 @@ function _bindTabs() {
         view.classList.toggle('active', view.id === button.dataset.view)
       );
       if (button.dataset.view === 'charts-view') _drawCharts();
+      if (button.dataset.view === 'ancestry-view' && selectedIndividual) ancestryView.resetView();
     });
   }
 }

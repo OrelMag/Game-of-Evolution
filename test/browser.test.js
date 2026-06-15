@@ -17,9 +17,21 @@ test('population simulation renders and exposes diploid details', { timeout: 300
   const page = await browser.newPage();
   await page.goto('http://127.0.0.1:4173', { waitUntil: 'networkidle' });
   await page.click('#btn-run');
-  await page.click('.population-card');
+  const selectedId = await page.locator('.population-card').first().getAttribute('data-individual-id');
+  await page.locator('.population-card').first().click();
   assert.match(await page.textContent('#individual-title'), /Individual #/);
   assert.equal(await page.locator('.diploid-part').count(), 15);
+
+  await page.click('[data-view="ancestry-view"]');
+  await page.waitForSelector('.ancestry-node');
+  assert.ok(await page.locator('.ancestry-edge').count() >= 2);
+  assert.ok(await page.locator('.ancestry-node').count() > 1);
+  await page.locator(`.ancestry-node:not([data-id="${selectedId}"])`).first().click();
+  assert.notEqual(
+    await page.locator('#individual-title').textContent(),
+    `Individual #${selectedId}`,
+  );
+
   await page.click('[data-view="charts-view"]');
   assert.ok(await page.locator('#allele-chart').isVisible());
 });

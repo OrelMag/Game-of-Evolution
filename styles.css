@@ -1085,28 +1085,103 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   border-radius: var(--radius-sm);
 }
 
-#pedigree-list {
-  padding: 12px;
+#ancestry-view.active {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  overflow: hidden;
 }
 
-.pedigree-row {
-  display: grid;
-  grid-template-columns: 90px 1fr 90px;
-  gap: 10px;
-  text-align: left;
-  padding: 9px 12px;
-  color: var(--text);
+#ancestry-toolbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
   background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 10px;
+}
+
+#ancestry-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+#ancestry-depth {
+  width: 130px;
+  accent-color: var(--accent);
+}
+
+#ancestry-depth-value {
+  color: var(--accent);
+  font-weight: 600;
+  min-width: 18px;
+}
+
+#ancestry-notice {
+  margin-left: auto;
+  color: var(--orange);
+}
+
+#ancestry-canvas-wrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+#ancestry-svg {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+#ancestry-svg:active {
+  cursor: grabbing;
+}
+
+#ancestry-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-dim);
+  pointer-events: none;
+}
+
+.ancestry-edge {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+
+.ancestry-node {
   cursor: pointer;
 }
 
-.pedigree-row:hover {
-  border-color: var(--accent);
+.ancestry-node-card {
+  fill: var(--bg-panel);
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+
+.ancestry-node:hover .ancestry-node-card,
+.ancestry-node.selected .ancestry-node-card {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.ancestry-node-id {
+  fill: var(--text-bright);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ancestry-node-meta {
+  fill: var(--text-dim);
+  font-size: 9px;
 }
 
 #charts-view {

@@ -126,7 +126,7 @@
 
         <nav id="workspace-tabs">
           <button class="tab-btn active" data-view="population-view">Population</button>
-          <button class="tab-btn" data-view="pedigree-view">Sampled pedigree</button>
+          <button class="tab-btn" data-view="ancestry-view">Ancestry</button>
           <button class="tab-btn" data-view="charts-view">Population genetics</button>
           <label id="generation-picker-wrap">
             Generation
@@ -137,8 +137,25 @@
         <div id="population-view" class="workspace-view active">
           <div id="population-grid"></div>
         </div>
-        <div id="pedigree-view" class="workspace-view">
-          <div id="pedigree-list"></div>
+        <div id="ancestry-view" class="workspace-view">
+          <div id="ancestry-toolbar">
+            <label>
+              Ancestral generations
+              <input id="ancestry-depth" type="range" min="0" max="8" value="8" />
+              <span id="ancestry-depth-value">8</span>
+            </label>
+            <button id="btn-ancestry-fit" class="btn btn-ghost btn-sm">Fit</button>
+            <button id="btn-ancestry-reset" class="btn btn-ghost btn-sm">Reset view</button>
+            <span id="ancestry-notice"></span>
+          </div>
+          <div id="ancestry-canvas-wrap">
+            <svg id="ancestry-svg" xmlns="http://www.w3.org/2000/svg">
+              <g id="ancestry-graph"></g>
+            </svg>
+            <div id="ancestry-empty">
+              Select an individual in the Population view to trace both parental lineages.
+            </div>
+          </div>
         </div>
         <div id="charts-view" class="workspace-view">
           <section class="chart-card">
