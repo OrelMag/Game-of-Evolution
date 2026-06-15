@@ -57,7 +57,7 @@ export class DiploidGenome {
     };
   }
 
-  makeGamete({ recombinationRate = 0, mutationRate = 0, rng }) {
+  makeGamete({ recombinationRate = 0, mutationRate = 0, mutationBias = null, rng }) {
     if (!rng) throw new Error('makeGamete requires a random number generator');
     let source = rng.next() < 0.5 ? 0 : 1;
     const chars = new Array(TOTAL_LENGTH);
@@ -68,7 +68,7 @@ export class DiploidGenome {
         ? this.haplotypeA.sequence[locus]
         : this.haplotypeB.sequence[locus];
       chars[locus] = rng.next() < mutationRate
-        ? rng.pick(ALPHABET.filter(candidate => candidate !== allele))
+        ? _mutatedAllele(allele, mutationBias, rng)
         : allele;
     }
     return new Genome(chars.join(''));
@@ -92,6 +92,14 @@ export class DiploidGenome {
       ? new DiploidGenome(changed, this.haplotypeB)
       : new DiploidGenome(this.haplotypeA, changed);
   }
+}
+
+function _mutatedAllele(current, mutationBias, rng) {
+  const candidates = ALPHABET.filter(candidate => candidate !== current);
+  if (!mutationBias?.allele || !candidates.includes(mutationBias.allele)) return rng.pick(candidates);
+  const strength = Math.max(0, Math.min(1, mutationBias.strength ?? 0));
+  if (rng.next() < strength) return mutationBias.allele;
+  return rng.pick(candidates);
 }
 
 function _validateLocus(locus) {

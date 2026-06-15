@@ -3,6 +3,7 @@ import { DiploidGenome } from '../genome/diploidGenome.js';
 import { Genome } from '../genome/genome.js';
 import { SeededRandom } from '../genome/random.js';
 import { EnvironmentSchedule } from '../selection/environmentSchedule.js';
+import { FitnessPipeline, ornamentValue } from '../selection/fitnessPipeline.js';
 import {
   competitionFitness,
   environmentFitness,
@@ -26,6 +27,9 @@ export const DEFAULT_SIMULATION_CONFIG = Object.freeze({
   translocationRate: 0,
   sampleSize: 24,
   environmentSchedule: null,
+  fitnessPressures: {},
+  mutationBias: null,
+  sexualSelection: null,
 });
 
 export class PopulationSimulation {
@@ -35,6 +39,12 @@ export class PopulationSimulation {
     this.environmentSchedule = new EnvironmentSchedule(
       this.config.environmentSchedule ?? { source: this.config.environment },
     );
+    this.fitnessPipeline = new FitnessPipeline({
+      environmentStrength: this.config.selectionStrength,
+      competitionEnabled: this.config.competitionEnabled,
+      ...this.config.fitnessPressures,
+    });
+    this.breedingPoolIds = null;
     Individual.resetIds();
     this.population = this._createFounderPopulation(this.config.founderGenome ?? Genome.random());
     this.snapshots = [];
@@ -74,6 +84,10 @@ export class PopulationSimulation {
     return this._runGenerator();
   }
 
+  setBreedingPool(ids) {
+    this.breedingPoolIds = ids ? new Set(ids) : null;
+  }
+
   _createFounderPopulation(founderGenome) {
     const initialGenomes = this.config.initialGenomes?.length
       ? this.config.initialGenomes
@@ -96,16 +110,25 @@ export class PopulationSimulation {
 
   _scorePopulation(generation, environmentState) {
     for (const individual of this.population) {
-      let score;
+      let result;
       if (this.config.fitnessFunction) {
-        score = this.config.fitnessFunction(individual, this.population, generation);
+        result = {
+          combined: this.config.fitnessFunction(individual, this.population, generation),
+          components: [],
+        };
       } else {
-        score = environmentFitness(individual.phenotype, environmentState.targetTraits);
-        if (this.config.competitionEnabled) {
-          score *= competitionFitness(individual, this.population, this.config.nicheWidth);
-        }
+        result = this.fitnessPipeline.score(individual, {
+          population: this.population,
+          generation,
+          environmentState,
+        });
       }
-      individual.fitness = relativeReproductiveFitness(score, this.config.selectionStrength);
+      individual.viabilityScore = result.combined;
+      individual.fitnessBreakdown = result.components;
+      individual.fitness = relativeReproductiveFitness(result.combined, 1);
+      individual.matingScore = this.config.sexualSelection?.enabled
+        ? 0.05 + ornamentValue(individual, this.config.sexualSelection.trait)
+        : 1;
     }
   }
 
@@ -134,18 +157,24 @@ export class PopulationSimulation {
     return {
       recombinationRate: this.config.recombinationRate,
       mutationRate: this.config.mutationRate,
+      mutationBias: this.config.mutationBias,
       rng: this.rng,
     };
   }
 
   _sampleParent(excludeId = null) {
-    const candidates = excludeId == null
-      ? this.population
-      : this.population.filter(individual => individual.id !== excludeId);
-    const total = candidates.reduce((sum, individual) => sum + individual.fitness, 0);
+    let candidates = this.breedingPoolIds
+      ? this.population.filter(individual => this.breedingPoolIds.has(individual.id))
+      : this.population;
+    if (excludeId != null) candidates = candidates.filter(individual => individual.id !== excludeId);
+    if (candidates.length === 0) candidates = this.population.filter(individual => individual.id !== excludeId);
+    const total = candidates.reduce(
+      (sum, individual) => sum + individual.fitness * individual.matingScore,
+      0,
+    );
     let draw = this.rng.next() * total;
     for (const individual of candidates) {
-      draw -= individual.fitness;
+      draw -= individual.fitness * individual.matingScore;
       if (draw <= 0) return individual;
     }
     return candidates[candidates.length - 1];

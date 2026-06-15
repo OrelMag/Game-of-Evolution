@@ -1099,6 +1099,11 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   color: var(--text);
 }
 
+.population-card.breeder-selected {
+  border-color: var(--green);
+  box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.25);
+}
+
 .population-card canvas {
   width: 120px;
   height: 146px;

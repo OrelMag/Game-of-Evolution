@@ -1,5 +1,6 @@
 import { CreatureRenderer } from './creature/renderer.js';
 import { Genome } from './genome/genome.js';
+import { DiploidGenome } from './genome/diploidGenome.js';
 import { PART_CODEBOOK, PART_NAMES } from './creature/traits.js';
 import { PopulationSimulation } from './simulation/populationSimulation.js';
 import { AncestryView } from './ui/ancestryView.js';
@@ -14,6 +15,7 @@ let selectedIndividual = null;
 let playbackGenerator = null;
 let playbackState = 'idle';
 let playbackTimer = null;
+let breederIds = new Set();
 
 const elements = {
   run: document.getElementById('btn-run'),
@@ -42,6 +44,11 @@ document.getElementById('ctrl-founder').value = founderGenome.sequence;
 _startPlayback(false);
 
 function _config() {
+  const targetText = _value('ctrl-target-genome');
+  const targetGenome = document.getElementById('ctrl-target-enabled').checked && targetText
+    ? DiploidGenome.fromLegacy(Genome.fromString(targetText))
+    : null;
+  const biasAllele = _value('ctrl-mutation-bias');
   return {
     generations: _number('ctrl-generations'),
     populationSize: _number('ctrl-population'),
@@ -59,6 +66,24 @@ function _config() {
       timescale: _number('ctrl-env-timescale'),
     },
     competitionEnabled: document.getElementById('ctrl-competition').checked,
+    fitnessPressures: {
+      competitionEnabled: document.getElementById('ctrl-competition').checked,
+      competitionStrength: 0.6,
+      metabolismEnabled: document.getElementById('ctrl-metabolism').checked,
+      metabolicBudget: _number('ctrl-metabolic-budget') / 100,
+      metabolismStrength: 0.7,
+      epistasisEnabled: document.getElementById('ctrl-epistasis').checked,
+      epistasisStrength: 0.6,
+      targetGenome,
+      targetStrength: 0.7,
+    },
+    sexualSelection: {
+      enabled: document.getElementById('ctrl-sexual-selection').checked,
+      trait: _value('ctrl-ornament'),
+    },
+    mutationBias: biasAllele
+      ? { allele: biasAllele, strength: _number('ctrl-bias-strength') / 100 }
+      : null,
     translocationRate: _number('ctrl-translocation') / 100,
     founderGenome,
   };
@@ -91,10 +116,19 @@ function _advancePlayback() {
     return;
   }
   snapshots.push(result.value);
+  breederIds = new Set(result.value.population.map(individual => individual.id));
   ancestryView.setSnapshots(snapshots);
   elements.picker.max = snapshots.length - 1;
   elements.picker.value = snapshots.length - 1;
   _showSnapshot(snapshots.length - 1);
+
+  if (document.getElementById('ctrl-manual-breeding').checked
+      && result.value.generation < simulation.config.generations) {
+    playbackState = 'paused';
+    elements.pause.textContent = 'Resume';
+    elements.status.textContent = 'Shift-click creatures to choose breeders, then Step or Resume';
+    return;
+  }
 
   if (playbackState === 'playing') {
     const delay = _number('ctrl-speed');
@@ -130,6 +164,7 @@ function _stepSimulation() {
     return;
   }
   clearTimeout(playbackTimer);
+  _applyBreedingPool();
   playbackState = 'paused';
   elements.pause.textContent = 'Resume';
   _advancePlayback();
@@ -169,9 +204,11 @@ function _renderNarration() {
 
 function _renderPopulation() {
   elements.grid.innerHTML = '';
-  for (const individual of currentSnapshot.representatives) {
+  const manual = document.getElementById('ctrl-manual-breeding').checked;
+  const displayed = manual ? currentSnapshot.population : currentSnapshot.representatives;
+  for (const individual of displayed) {
     const card = document.createElement('button');
-    card.className = 'population-card';
+    card.className = `population-card${manual && breederIds.has(individual.id) ? ' breeder-selected' : ''}`;
     card.dataset.individualId = individual.id;
     const canvas = document.createElement('canvas');
     canvas.width = 120;
@@ -180,7 +217,18 @@ function _renderPopulation() {
     const label = document.createElement('span');
     label.textContent = `#${individual.id} | fitness ${individual.fitness.toFixed(2)}`;
     card.append(canvas, label);
-    card.addEventListener('click', () => _showIndividual(individual));
+    card.addEventListener('click', event => {
+      if (manual && event.shiftKey) {
+        if (breederIds.has(individual.id)) {
+          if (breederIds.size > 2) breederIds.delete(individual.id);
+        } else {
+          breederIds.add(individual.id);
+        }
+        card.classList.toggle('breeder-selected', breederIds.has(individual.id));
+      } else {
+        _showIndividual(individual);
+      }
+    });
     elements.grid.appendChild(card);
   }
 }
@@ -201,6 +249,12 @@ function _showIndividual(individual) {
     <div class="meta-row"><span>Relative reproductive fitness</span><strong>${individual.fitness.toFixed(3)}</strong></div>
     <div class="meta-row"><span>Observed heterozygosity</span><strong>${individual.genome.heterozygosity().toFixed(3)}</strong></div>
   `;
+  document.getElementById('fitness-breakdown').innerHTML = individual.fitnessBreakdown
+    .map(component => `<div class="fitness-mode-row">
+      <span class="fitness-mode-label">${component.label}</span>
+      <div class="fitness-mode-track"><div class="fitness-mode-fill fit-high" style="width:${component.score * 100}%"></div></div>
+      <span class="fitness-mode-val">${Math.round(component.score * 100)}%</span>
+    </div>`).join('');
   const model = _value('ctrl-dominance');
   document.getElementById('expression-explanation').textContent = model === 'additive'
     ? 'Each homolog contributes equally to the expressed allele frequencies for every body module.'
@@ -299,6 +353,9 @@ function _bindControls() {
     ['ctrl-recombination', 'val-recombination', value => `${Number(value).toFixed(1)}%`],
     ['ctrl-selection', 'val-selection', value => `${value}%`],
     ['ctrl-translocation', 'val-translocation', value => `${value}%`],
+    ['ctrl-env-timescale', 'val-env-timescale', value => value],
+    ['ctrl-metabolic-budget', 'val-metabolic-budget', value => `${value}%`],
+    ['ctrl-bias-strength', 'val-bias-strength', value => `${value}%`],
   ];
   for (const [inputId, displayId, format] of displays) {
     const input = document.getElementById(inputId);
@@ -315,6 +372,7 @@ function _bindControls() {
       elements.pause.textContent = 'Resume';
       elements.status.textContent = `Paused at generation ${currentSnapshot?.generation ?? 0}`;
     } else if (playbackState === 'paused') {
+      _applyBreedingPool();
       playbackState = 'playing';
       elements.pause.textContent = 'Pause';
       elements.status.textContent = 'Running...';
@@ -334,6 +392,13 @@ function _bindControls() {
   });
   elements.picker.addEventListener('input', () => _showSnapshot(Number(elements.picker.value)));
   window.addEventListener('resize', () => currentSnapshot && _drawCharts());
+}
+
+function _applyBreedingPool() {
+  if (!simulation) return;
+  simulation.setBreedingPool(
+    document.getElementById('ctrl-manual-breeding').checked ? breederIds : null,
+  );
 }
 
 function _bindTabs() {

@@ -138,7 +138,21 @@
             <input id="ctrl-competition" type="checkbox" />
             <span class="label-text">Trait-based competition</span>
           </label>
+          <label class="control-row crossover-row"><input id="ctrl-metabolism" type="checkbox" /><span class="label-text">Metabolic trade-offs</span></label>
+          <label class="control-row"><span class="label-text">Energy budget</span><input id="ctrl-metabolic-budget" type="range" min="10" max="90" value="40" /><span id="val-metabolic-budget" class="value-display">40%</span></label>
+          <label class="control-row crossover-row"><input id="ctrl-epistasis" type="checkbox" /><span class="label-text">Phenotype epistasis</span></label>
+          <label class="control-row crossover-row"><input id="ctrl-sexual-selection" type="checkbox" /><span class="label-text">Sexual selection</span></label>
+          <label class="control-row"><span class="label-text">Ornament</span><select id="ctrl-ornament" class="speed-select"><option value="crest">Cranial crest</option><option value="markings">Markings</option><option value="tail">Tail</option><option value="body">Body size</option></select></label>
+          <label class="control-row crossover-row"><input id="ctrl-target-enabled" type="checkbox" /><span class="label-text">Artificial target</span></label>
+          <label class="founder-control"><span class="label-text">Target genome</span><textarea id="ctrl-target-genome" class="target-input" rows="2" maxlength="120"></textarea></label>
+          <label class="control-row crossover-row"><input id="ctrl-manual-breeding" type="checkbox" /><span class="label-text">Choose breeding pool</span></label>
           <p class="science-note">Fitness changes the probability of becoming a parent. Drift emerges automatically because a finite number of parents and gametes are sampled.</p>
+        </section>
+
+        <section class="control-section">
+          <h2>Mutation Bias</h2>
+          <label class="control-row"><span class="label-text">Favored allele</span><select id="ctrl-mutation-bias" class="speed-select"><option value="">None</option><option value="G">G</option><option value="O">O</option><option value="D">D</option></select></label>
+          <label class="control-row"><span class="label-text">Bias strength</span><input id="ctrl-bias-strength" type="range" min="0" max="100" value="60" /><span id="val-bias-strength" class="value-display">60%</span></label>
         </section>
 
         <section class="control-section assumptions">
@@ -215,6 +229,7 @@
           <canvas id="individual-canvas" width="320" height="390"></canvas>
           <h2 id="individual-title">Individual</h2>
           <div id="individual-meta"></div>
+          <div id="fitness-breakdown"></div>
           <section>
             <h3>Genotype to phenotype</h3>
             <p id="expression-explanation" class="science-note"></p>

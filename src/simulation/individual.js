@@ -8,6 +8,9 @@ export class Individual {
     this.parentIds = [...parentIds];
     this.phenotype = phenotype;
     this.fitness = fitness;
+    this.viabilityScore = fitness;
+    this.matingScore = 1;
+    this.fitnessBreakdown = [];
   }
 
   static resetIds() {
