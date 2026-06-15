@@ -20,7 +20,7 @@ test('population simulation renders and exposes diploid details', { timeout: 300
   await page.click('#btn-run');
   const selectedId = await page.locator('.population-card').first().getAttribute('data-individual-id');
   await page.locator('.population-card').first().click();
-  assert.match(await page.textContent('#individual-title'), /Individual #/);
+  assert.match(await page.textContent('#individual-title'), /#\d+/);
   assert.equal(await page.locator('.diploid-part').count(), 15);
 
   await page.click('[data-view="ancestry-view"]');
@@ -35,4 +35,10 @@ test('population simulation renders and exposes diploid details', { timeout: 300
 
   await page.click('[data-view="charts-view"]');
   assert.ok(await page.locator('#allele-chart').isVisible());
+  assert.ok(await page.locator('#entropy-chart').isVisible());
+  await page.click('[data-view="lineage-view"]');
+  assert.ok(await page.locator('.lineage-path-card').count() > 1);
+  await page.click('#btn-edit-founder');
+  assert.equal(await page.locator('.diploid-editor-row').count(), 15);
+  await page.click('.cancel-founder');
 });

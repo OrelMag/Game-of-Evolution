@@ -1268,6 +1268,85 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   font-size: 10px;
 }
 
+#individual-actions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+#compare-result {
+  padding: 8px;
+  background: var(--bg-panel2);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+}
+
+#lineage-view.active {
+  display: block;
+}
+
+#lineage-path {
+  display: flex;
+  gap: 8px;
+  padding: 14px;
+  overflow-x: auto;
+  align-items: flex-start;
+}
+
+.lineage-path-card {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  background: var(--bg-panel);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.lineage-path-card:hover {
+  border-color: var(--accent);
+}
+
+.lineage-path-card canvas {
+  background: #090c14;
+  border-radius: 3px;
+}
+
+.diploid-editor-modal {
+  max-width: 840px;
+}
+
+.diploid-editor-parts {
+  min-width: 430px;
+}
+
+.diploid-editor-row {
+  display: grid;
+  grid-template-columns: 130px 1fr 1fr;
+  gap: 7px;
+  align-items: center;
+}
+
+.diploid-editor-row span {
+  color: var(--text-dim);
+  font-size: 10px;
+}
+
+.diploid-editor-row input {
+  font-family: monospace;
+  letter-spacing: 2px;
+  padding: 4px 6px;
+  color: var(--text);
+  background: var(--bg-panel2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
 .diploid-name {
   grid-row: 1 / 3;
   color: var(--text-dim);

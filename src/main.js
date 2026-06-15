@@ -2,12 +2,16 @@ import { CreatureRenderer } from './creature/renderer.js';
 import { Genome } from './genome/genome.js';
 import { DiploidGenome } from './genome/diploidGenome.js';
 import { PART_CODEBOOK, PART_NAMES } from './creature/traits.js';
+import { nameCreature } from './creature/namer.js';
 import { PopulationSimulation } from './simulation/populationSimulation.js';
+import { positionEntropy } from './simulation/populationStats.js';
+import { closestSharedAncestor, lineagePath, sharedAncestorIds } from './simulation/pedigreeAnalysis.js';
 import { AncestryView } from './ui/ancestryView.js';
 import { HabitatBackground } from './ui/habitatBackground.js';
+import { DiploidFounderEditor } from './ui/diploidFounderEditor.js';
 
 const renderer = new CreatureRenderer();
-let founderGenome = _founderFromHash() ?? Genome.random();
+let founderDiploid = _founderFromHash() ?? DiploidGenome.fromLegacy(Genome.random());
 let simulation = null;
 let snapshots = [];
 let currentSnapshot = null;
@@ -16,6 +20,8 @@ let playbackGenerator = null;
 let playbackState = 'idle';
 let playbackTimer = null;
 let breederIds = new Set();
+let animationFrame = null;
+let compareCandidate = null;
 
 const elements = {
   run: document.getElementById('btn-run'),
@@ -37,10 +43,10 @@ habitatBackground.setActive(true);
 const ancestryView = new AncestryView({
   onSelect: individual => _showIndividual(individual),
 });
+const founderEditor = new DiploidFounderEditor();
 
 _bindControls();
 _bindTabs();
-document.getElementById('ctrl-founder').value = founderGenome.sequence;
 _startPlayback(false);
 
 function _config() {
@@ -85,7 +91,8 @@ function _config() {
       ? { allele: biasAllele, strength: _number('ctrl-bias-strength') / 100 }
       : null,
     translocationRate: _number('ctrl-translocation') / 100,
-    founderGenome,
+    founderGenome: founderDiploid.haplotypeA,
+    initialGenomes: [founderDiploid],
   };
 }
 
@@ -226,7 +233,12 @@ function _renderPopulation() {
         }
         card.classList.toggle('breeder-selected', breederIds.has(individual.id));
       } else {
-        _showIndividual(individual);
+        if (compareCandidate && compareCandidate.id !== individual.id) {
+          _showComparison(compareCandidate, individual);
+          compareCandidate = null;
+        } else {
+          _showIndividual(individual);
+        }
       }
     });
     elements.grid.appendChild(card);
@@ -238,8 +250,8 @@ function _showIndividual(individual) {
   ancestryView.show(individual);
   elements.empty.classList.add('hidden');
   elements.detail.classList.remove('hidden');
-  renderer.renderPhenotype(individual.phenotype, elements.canvas);
-  document.getElementById('individual-title').textContent = `Individual #${individual.id}`;
+  _animateIndividual(individual);
+  document.getElementById('individual-title').textContent = `${nameCreature(individual.genome.haplotypeA)} | #${individual.id}`;
   const parents = individual.parentIds.length
     ? individual.parentIds.map(id => `#${id}`).join(', ')
     : 'Founders';
@@ -260,6 +272,54 @@ function _showIndividual(individual) {
     ? 'Each homolog contributes equally to the expressed allele frequencies for every body module.'
     : `Heterozygous loci express the ${model[0].toUpperCase()} allele when present; homozygous loci are unchanged.`;
   _renderDiploidGenome(individual);
+  _renderLineage();
+}
+
+function _animateIndividual(individual) {
+  if (animationFrame != null) cancelAnimationFrame(animationFrame);
+  const draw = timestamp => {
+    renderer.renderPhenotype(individual.phenotype, elements.canvas, timestamp / 1000);
+    animationFrame = requestAnimationFrame(draw);
+  };
+  animationFrame = requestAnimationFrame(draw);
+}
+
+function _showComparison(a, b) {
+  const index = new Map(snapshots.flatMap(snapshot => snapshot.population.map(individual => [individual.id, individual])));
+  const shared = sharedAncestorIds(a, b, index);
+  const closest = closestSharedAncestor(a, b, index);
+  const distance = (
+    a.genome.haplotypeA.hammingDistance(b.genome.haplotypeA) +
+    a.genome.haplotypeB.hammingDistance(b.genome.haplotypeB)
+  );
+  const result = document.getElementById('compare-result');
+  result.classList.remove('hidden');
+  result.innerHTML = `<strong>#${a.id} vs #${b.id}</strong>
+    <div>Diploid Hamming distance: ${distance}/240</div>
+    <div>Shared ancestors: ${shared.length}</div>
+    <div>Closest common ancestor: ${closest ? `#${closest.id}, Gen ${closest.generation}` : 'none'}</div>
+    <div>Body size difference: ${Math.abs(a.phenotype.body.width - b.phenotype.body.width).toFixed(1)}</div>`;
+}
+
+function _renderLineage() {
+  if (!selectedIndividual) return;
+  const index = new Map(snapshots.flatMap(snapshot => snapshot.population.map(individual => [individual.id, individual])));
+  const path = lineagePath(selectedIndividual, index);
+  const container = document.getElementById('lineage-path');
+  container.innerHTML = '';
+  for (const individual of path) {
+    const card = document.createElement('button');
+    card.className = 'lineage-path-card';
+    const canvas = document.createElement('canvas');
+    canvas.width = 72;
+    canvas.height = 88;
+    renderer.renderPhenotype(individual.phenotype, canvas);
+    card.append(canvas, Object.assign(document.createElement('span'), {
+      textContent: `Gen ${individual.generation} | #${individual.id}`,
+    }));
+    card.addEventListener('click', () => _showIndividual(individual));
+    container.appendChild(card);
+  }
 }
 
 function _renderDiploidGenome(individual) {
@@ -296,10 +356,31 @@ function _drawCharts() {
     { color: '#a78bfa', value: snapshot => snapshot.stats.overallAlleleFrequencies.D, label: 'D' },
   ]);
   const maxFitness = Math.max(1, ...data.map(snapshot => snapshot.stats.meanFitness));
+  const maxBestFitness = Math.max(1, ...data.map(snapshot => snapshot.stats.bestFitness));
   _drawLineChart(document.getElementById('fitness-chart'), data, [
     { color: '#5b8af5', value: snapshot => snapshot.stats.meanFitness / maxFitness, label: 'relative fitness' },
     { color: '#e879f9', value: snapshot => snapshot.stats.observedHeterozygosity, label: 'heterozygosity' },
+    { color: '#4ade80', value: snapshot => snapshot.stats.bestFitness / maxBestFitness, label: 'best fitness' },
+    { color: '#fb923c', value: snapshot => snapshot.stats.diversity, label: 'diversity' },
   ]);
+  _drawEntropy();
+}
+
+function _drawEntropy() {
+  const canvas = document.getElementById('entropy-chart');
+  const rect = canvas.getBoundingClientRect();
+  const width = canvas.width = Math.max(300, Math.floor(rect.width));
+  const height = canvas.height = 155;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, width, height);
+  const entropy = positionEntropy(currentSnapshot.population);
+  const cellWidth = width / entropy.length;
+  entropy.forEach((value, locus) => {
+    const t = value / Math.log2(3);
+    ctx.fillStyle = `rgb(${Math.round(60 + 195 * t)},${Math.round(100 + 80 * (1 - t))},${Math.round(200 - 120 * t)})`;
+    ctx.fillRect(locus * cellWidth, 15, Math.ceil(cellWidth), height - 30);
+  });
 }
 
 function _drawLineChart(canvas, data, lines) {
@@ -380,15 +461,29 @@ function _bindControls() {
     }
   });
   elements.randomize.addEventListener('click', () => {
-    founderGenome = Genome.random();
-    document.getElementById('ctrl-founder').value = founderGenome.sequence;
+    founderDiploid = new DiploidGenome(Genome.random(), Genome.random());
     _startPlayback(false);
   });
-  document.getElementById('btn-apply-founder').addEventListener('click', () => {
-    founderGenome = Genome.fromString(document.getElementById('ctrl-founder').value);
-    document.getElementById('ctrl-founder').value = founderGenome.sequence;
-    window.location.hash = `g=${founderGenome.sequence}`;
+  document.getElementById('btn-edit-founder').addEventListener('click', async () => {
+    const edited = await founderEditor.show(founderDiploid, _value('ctrl-dominance'));
+    if (!edited) return;
+    founderDiploid = edited;
+    _setShareHash();
     _startPlayback(false);
+  });
+  document.getElementById('btn-copy-diploid').addEventListener('click', () => {
+    if (!selectedIndividual) return;
+    navigator.clipboard.writeText(_serializeDiploid(selectedIndividual.genome)).catch(() => {});
+  });
+  document.getElementById('btn-share-diploid').addEventListener('click', () => {
+    if (!selectedIndividual) return;
+    window.location.hash = `g=${_serializeDiploid(selectedIndividual.genome)}`;
+    navigator.clipboard.writeText(window.location.href).catch(() => {});
+  });
+  document.getElementById('btn-compare-individual').addEventListener('click', () => {
+    if (!selectedIndividual) return;
+    compareCandidate = selectedIndividual;
+    elements.status.textContent = 'Select another individual to compare';
   });
   elements.picker.addEventListener('input', () => _showSnapshot(Number(elements.picker.value)));
   window.addEventListener('resize', () => currentSnapshot && _drawCharts());
@@ -410,6 +505,7 @@ function _bindTabs() {
       );
       if (button.dataset.view === 'charts-view') _drawCharts();
       if (button.dataset.view === 'ancestry-view' && selectedIndividual) ancestryView.resetView();
+      if (button.dataset.view === 'lineage-view') _renderLineage();
     });
   }
 }
@@ -425,8 +521,17 @@ function _value(id) {
 function _founderFromHash() {
   if (!window.location.hash.startsWith('#g=')) return null;
   try {
-    return Genome.fromString(window.location.hash.slice(3));
+    const [a, b = a] = window.location.hash.slice(3).split('.');
+    return new DiploidGenome(Genome.fromString(a), Genome.fromString(b));
   } catch {
     return null;
   }
+}
+
+function _serializeDiploid(genome) {
+  return `${genome.haplotypeA.sequence}.${genome.haplotypeB.sequence}`;
+}
+
+function _setShareHash() {
+  window.location.hash = `g=${_serializeDiploid(founderDiploid)}`;
 }

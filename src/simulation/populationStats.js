@@ -5,10 +5,12 @@ export function collectPopulationStats(population, generation, previous = null) 
   let heterozygosity = 0;
   let meanFitness = 0;
   let meanBodyArea = 0;
+  let bestFitness = 0;
 
   for (const individual of population) {
     heterozygosity += individual.genome.heterozygosity();
     meanFitness += individual.fitness;
+    bestFitness = Math.max(bestFitness, individual.fitness);
     meanBodyArea += individual.phenotype.body.width * individual.phenotype.body.height;
     for (let locus = 0; locus < TOTAL_LENGTH; locus++) {
       const [a, b] = individual.genome.getGenotype(locus);
@@ -53,6 +55,7 @@ export function collectPopulationStats(population, generation, previous = null) 
     generation,
     populationSize: population.length,
     meanFitness: meanFitness / population.length,
+    bestFitness,
     observedHeterozygosity: heterozygosity / population.length,
     phenotypeVariance: _variance(population.map(individual =>
       individual.phenotype.body.width * individual.phenotype.body.height
@@ -62,6 +65,7 @@ export function collectPopulationStats(population, generation, previous = null) 
     locusFrequencies,
     moduleFrequencies,
     fixationEvents,
+    diversity: _diploidDiversity(population),
   };
 }
 
@@ -81,4 +85,37 @@ function _effectivePopulationSize(population) {
   const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
   const variance = _variance(values, mean);
   return Math.max(1, (4 * population.length - 2) / (variance + 2));
+}
+
+function _diploidDiversity(population) {
+  if (population.length < 2) return 0;
+  const pairs = Math.min(40, population.length - 1);
+  let total = 0;
+  for (let i = 0; i < pairs; i++) {
+    const a = population[i];
+    const b = population[(i * 7 + 1) % population.length];
+    total += (
+      a.genome.haplotypeA.hammingDistance(b.genome.haplotypeA) +
+      a.genome.haplotypeB.hammingDistance(b.genome.haplotypeB)
+    ) / 240;
+  }
+  return total / pairs;
+}
+
+export function positionEntropy(population) {
+  const entropy = new Float32Array(TOTAL_LENGTH);
+  for (let locus = 0; locus < TOTAL_LENGTH; locus++) {
+    const counts = { G: 0, O: 0, D: 0 };
+    for (const individual of population) {
+      const [a, b] = individual.genome.getGenotype(locus);
+      counts[a]++;
+      counts[b]++;
+    }
+    const total = population.length * 2;
+    for (const allele of ALPHABET) {
+      const frequency = counts[allele] / total;
+      if (frequency > 0) entropy[locus] -= frequency * Math.log2(frequency);
+    }
+  }
+  return entropy;
 }

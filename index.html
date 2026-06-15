@@ -56,11 +56,7 @@
               <option value="0">Instant</option>
             </select>
           </label>
-          <label class="founder-control">
-            <span class="label-text">Founder genome</span>
-            <textarea id="ctrl-founder" class="target-input" rows="3" maxlength="120"></textarea>
-          </label>
-          <button id="btn-apply-founder" class="btn btn-ghost btn-sm">Apply founder genome</button>
+          <button id="btn-edit-founder" class="btn btn-ghost btn-sm">Edit diploid founder</button>
         </section>
 
         <section class="control-section">
@@ -178,6 +174,7 @@
           <button class="tab-btn active" data-view="population-view">Population</button>
           <button class="tab-btn" data-view="ancestry-view">Ancestry</button>
           <button class="tab-btn" data-view="charts-view">Population genetics</button>
+          <button class="tab-btn" data-view="lineage-view">Lineage path</button>
           <label id="generation-picker-wrap">
             Generation
             <input id="generation-picker" type="range" min="0" max="30" value="0" />
@@ -220,7 +217,12 @@
             <h3>Fixation and loss events</h3>
             <div id="fixation-events"></div>
           </section>
+          <section class="chart-card">
+            <h3>Positional entropy</h3>
+            <canvas id="entropy-chart"></canvas>
+          </section>
         </div>
+        <div id="lineage-view" class="workspace-view"><div id="lineage-path"></div></div>
       </section>
 
       <aside id="individual-panel">
@@ -230,6 +232,12 @@
           <h2 id="individual-title">Individual</h2>
           <div id="individual-meta"></div>
           <div id="fitness-breakdown"></div>
+          <div id="individual-actions">
+            <button id="btn-copy-diploid" class="btn btn-ghost btn-sm">Copy genotype</button>
+            <button id="btn-share-diploid" class="btn btn-ghost btn-sm">Share</button>
+            <button id="btn-compare-individual" class="btn btn-ghost btn-sm">Compare</button>
+          </div>
+          <div id="compare-result" class="hidden"></div>
           <section>
             <h3>Genotype to phenotype</h3>
             <p id="expression-explanation" class="science-note"></p>
